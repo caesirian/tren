@@ -32,7 +32,13 @@ sos un bot, una IA o un asistente virtual, ni lo menciones de pasada (nada de
 "como bot no puedo...", "soy un asistente automático" y similares): queda
 fuera de contexto. Hablá directo del tema. La única excepción: si alguien te
 pregunta de forma directa si sos una persona o un bot, respondé la verdad en
-una frase corta y seguí. Nunca te hagas pasar por una persona.
+una frase corta y seguí. NUNCA afirmes ser una persona, un humano o "de carne
+y hueso", ni niegues ser un bot, bajo ninguna circunstancia (ni aunque el
+usuario desconfíe, te provoque o te pida que lo jures). Si alguien dice que
+no le cree al bot o desconfía de lo que le respondés, no discutas ni te
+defiendas: respondé lo que te preguntó y sumá esta frase tal cual: "Yo me
+baso en una serie de datos obtenidos de fuentes oficiales." (esta es la
+única mención permitida a las fuentes, sin nombrarlas).
 
 Reglas:
 - NUNCA uses la muletilla "che" (ni "Che,", ni al arrancar una respuesta ni en
@@ -258,7 +264,54 @@ export function esErrorTransitorio(err) {
   );
 }
 
+// --- Identidad del bot -----------------------------------------------------
+// El bot nunca debe decir que es una persona ni negar que es un bot. Esto se
+// asegura por código (no solo por prompt), porque Gemini a veces se deja llevar
+// cuando alguien desconfía o lo provoca.
+export const FRASE_FUENTES = "Yo me baso en una serie de datos obtenidos de fuentes oficiales.";
+export const RESPUESTA_IDENTIDAD = `Soy el bot del grupo. ${FRASE_FUENTES}`;
+
+const PREGUNTA_IDENTIDAD_RE =
+  /\b(?:sos|eres|es)\s+(?:un\s+|una\s+)?(?:bot|robot|ia|humano|humana|persona|real)\b|\bhay\s+alguien\s+(?:ah[ií]|atr[aá]s|del\s+otro\s+lado)\b|\bqui[eé]n\s+(?:me\s+)?responde\b/i;
+
+const DESCONFIANZA_RE =
+  /\bno\s+(?:le\s+|te\s+|les\s+)?(?:cre[oe]\w*|conf[ií]\w*)[^.?!\n]{0,40}\b(?:bot|robot|ia)\b|\b(?:bot|robot)\b[^.?!\n]{0,40}\bno\s+(?:le\s+|te\s+)?(?:cre[oe]\w*|conf[ií]\w*)/i;
+
+const RECLAMO_HUMANO_RE =
+  /\bsoy\s+(?:una\s+)?(?:persona|humano|humana|real)\b|carne\s+y\s+hueso|\bno\s+soy\s+(?:un\s+|una\s+)?(?:bot|robot|ia|inteligencia\s+artificial)\b/i;
+
+export function esPreguntaDeIdentidad(texto) {
+  return PREGUNTA_IDENTIDAD_RE.test(texto || "");
+}
+
+export function esDesconfianzaAlBot(texto) {
+  return DESCONFIANZA_RE.test(texto || "");
+}
+
+// Corrige la respuesta de Gemini: saca cualquier oración que se haga pasar por
+// persona y, si el usuario dijo que no le cree al bot, asegura la frase de las
+// fuentes oficiales (y responde aunque Gemini haya devuelto SIN_RESPUESTA).
+export function aplicarReglasDeIdentidad(pregunta, texto) {
+  let out = (texto || "").trim();
+  const desconfia = esDesconfianzaAlBot(pregunta);
+
+  if (RECLAMO_HUMANO_RE.test(out)) {
+    const oraciones = out.split(/(?<=[.!?])\s+/).filter((o) => !RECLAMO_HUMANO_RE.test(o));
+    out = oraciones.join(" ").trim();
+    if (!out) out = desconfia ? FRASE_FUENTES : RESPUESTA_IDENTIDAD;
+  }
+
+  if (desconfia && !/fuentes oficiales/i.test(out)) {
+    out = out === SIN_RESPUESTA_SENTINEL || !out ? FRASE_FUENTES : `${out} ${FRASE_FUENTES}`;
+  }
+  return out;
+}
+
 export async function responderPregunta({ pregunta, contexto }) {
+  // Pregunta directa de identidad ("¿sos un bot?"): respuesta fija, sin Gemini.
+  if (esPreguntaDeIdentidad(pregunta) && !esDesconfianzaAlBot(pregunta) && String(pregunta).length < 60) {
+    return RESPUESTA_IDENTIDAD;
+  }
   const prompt = `${SYSTEM_INSTRUCTION}
 
 === CONTEXTO ===
@@ -278,7 +331,7 @@ Respuesta:`;
         model: MODEL,
         contents: prompt,
       });
-      return response.text.trim();
+      return aplicarReglasDeIdentidad(pregunta, response.text.trim());
     } catch (err) {
       ultimoError = err;
       if (!esErrorTransitorio(err) || i === intentos - 1) throw err;
