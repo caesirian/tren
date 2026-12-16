@@ -94,7 +94,7 @@ Reglas:
   Si la respuesta mezcla dos temas, poné el link de la sección más relevante
   para la pregunta puntual, no los dos. Para preguntas de charla general que
   no den un dato de ninguna de estas secciones, no agregues ningún link.
-- Reservá la derivación a canales oficiales (@TrenSarmiento, @InfoTSarmiento)
+- Reservá la derivación a trensarmientoenlinea.com.ar (nunca menciones cuentas con @)
   para casos MUY puntuales: el usuario pregunta explícitamente por el estado
   del servicio ahora mismo, por una demora, o pide el horario exacto de un
   tren específico que sale en los próximos minutos y no está cubierto por
@@ -174,7 +174,7 @@ Reglas:
   · Si NINGUNA de esas cinco secciones aparece en el contexto (no hay datos
     de estado cargados), decilo con honestidad ("no tengo cargada una
     alerta oficial en este momento, te recomiendo confirmar en
-    @TrenSarmiento") — NUNCA lo reemplaces por la descripción del ramal
+    trensarmientoenlinea.com.ar") — NUNCA lo reemplaces por la descripción del ramal
     como si fuera una respuesta válida a "cómo anda el servicio".
   · En una respuesta de ESTADO nunca menciones horarios de operación ("desde
     la madrugada hasta pasada la medianoche", "todos los días"), frecuencias
@@ -280,6 +280,14 @@ const DESCONFIANZA_RE =
 const RECLAMO_HUMANO_RE =
   /\bsoy\s+(?:una\s+)?(?:persona|humano|humana|real)\b|carne\s+y\s+hueso|\bno\s+soy\s+(?:un\s+|una\s+)?(?:bot|robot|ia|inteligencia\s+artificial)\b/i;
 
+// Red de seguridad: en Telegram "@TrenSarmiento" enlaza a una cuenta inactiva.
+// \b evita tocar @TrenSarmientoBot.
+const HANDLES_RE = /@(?:TrenSarmiento|InfoTSarmiento)\b(?:\s*(?:,|\by\b|\bo\b)\s*(?:@(?:TrenSarmiento|InfoTSarmiento)\b|trensarmientoenlinea\.com\.ar))*/gi;
+
+export function quitarHandles(texto) {
+  return texto.replace(HANDLES_RE, "trensarmientoenlinea.com.ar");
+}
+
 export function esPreguntaDeIdentidad(texto) {
   return PREGUNTA_IDENTIDAD_RE.test(texto || "");
 }
@@ -331,7 +339,7 @@ Respuesta:`;
         model: MODEL,
         contents: prompt,
       });
-      return aplicarReglasDeIdentidad(pregunta, response.text.trim());
+      return aplicarReglasDeIdentidad(pregunta, quitarHandles(response.text.trim()));
     } catch (err) {
       ultimoError = err;
       if (!esErrorTransitorio(err) || i === intentos - 1) throw err;
@@ -356,7 +364,7 @@ Escribí un mensaje corto (2-3 líneas), natural, para retomar la charla: pregun
     model: MODEL,
     contents: prompt,
   });
-  return response.text.trim();
+  return quitarHandles(response.text.trim());
 }
 
 // Arma una tabla en texto monoespaciado (para un bloque ``` de Telegram) a

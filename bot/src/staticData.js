@@ -66,7 +66,6 @@ CÓMO REPORTAR UN EVENTO O INCIDENTE EN ESTE GRUPO (comando del propio bot):
 - Aparte de /reporte, cualquiera puede simplemente escribir la novedad como mensaje normal en el grupo (sin comando): el bot también lee esos mensajes.
 
 CANALES OFICIALES PARA CONFIRMAR CASOS PUNTUALES (demoras del momento, horario exacto de un tren específico, cambios de último momento):
-- Twitter/X: @TrenSarmiento (cuenta oficial) y @InfoTSarmiento
 - trensarmientoenlinea.com.ar (semáforo de estado del servicio en vivo)
 
 OBJETOS PERDIDOS Y ENCONTRADOS:
