@@ -4767,7 +4767,7 @@ renderStations();
   setInterval(actualizar, 20000);
 })();
 </script>
-<script src="mapa-vivo.js?v=2"></script>
+<script src="mapa-lite.js?v=1"></script>
 <script>
 // Mapa esquemático en vivo (dos vías) — pide los datos al bot (trenbot.onrender.com).
 // Posición interpolada por horario, no GPS real (ver aviso en la sección).
@@ -4777,7 +4777,7 @@ renderStations();
   const estadoEl = document.getElementById("mapaVivoEstado");
   if (!cont || !window.MapaVivo) return;
   const viaDe = MapaVivo.viaDe;
-  // El mapa es un módulo único (mapa-vivo.js), el mismo de la app lite y de la página de Render.
+  // El mapa de la web es el mismo de la app lite (mapa-lite.js).
   // Acá solo se conecta lo propio de la web: el panel "¿Dónde está mi tren?".
   const mapa = MapaVivo.crear({
     contenedor: cont, api: API, estadoEl: estadoEl,
