@@ -104,6 +104,7 @@ main { padding:calc(var(--head-h) + var(--safe-t) + 12px) 12px calc(var(--nav-h)
 .m-tren.local { background:var(--fucsia); } .m-tren.est { opacity:.78; border-style:dashed; }
 #mapaStage.con-mio .m-tren:not(.mio) { opacity:.3; }
 .m-tren.mio { z-index:5; opacity:1; box-shadow:0 0 0 3px #fff, 0 0 0 6px var(--celeste), 0 3px 10px rgba(0,43,92,.45); }
+.m-tren.cancelado, .m-tren.cancelado.mio, .ml-stage.con-mio .m-tren.cancelado, #mapaStage.con-mio .m-tren.cancelado { background:#6B7280; opacity:.4; }
 .mi-barra { display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; margin-bottom:10px; padding:10px 12px; background:#fff; border:1px solid var(--border); border-radius:12px; font-size:13px; font-weight:600; color:var(--navy); }
 .mi-barra.on { display:flex; }
 .mi-barra button { min-height:36px; padding:0 10px; border:0; background:transparent; color:var(--blue); font:inherit; font-weight:700; text-decoration:underline; }
@@ -368,7 +369,7 @@ nav button[aria-selected="true"] { color:var(--blue); }
     if (!e) { e = movs[clave] = { via: via, pos: null, v: 0, t0: 0, tData: 0, disp: null }; }
     var dir = via === "ida" ? 1 : -1, dt = (tData - e.tData) / 1000;
     if (e.pos !== null && dt > 0.5) { // solo si es una muestra nueva (no el mismo dato en caché)
-      var v = t.cancelado ? 0 : Math.min(Math.max(((p - e.pos) / dt) * dir, 0), MAX_V);
+      var v = t.cancelado && t.fuente !== "gps" ? 0 : Math.min(Math.max(((p - e.pos) / dt) * dir, 0), MAX_V);
       e.v = e.v * 0.5 + v * 0.5;
     }
     if (e.pos === null || dt > 0.5) { e.pos = p; e.t0 = performance.now(); e.tData = tData; }
