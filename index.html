@@ -2766,16 +2766,6 @@ console.log('[Firebase] Listener de estado inicializado');
       <span class="section-label">🗺️ En vivo</span>
       <h2 class="section-title" id="mapa-vivo-title">Mapa esquemático del ramal</h2>
       <p class="section-sub">Dos vías: la de la derecha va <strong>hacia Moreno ▼</strong> y la de la izquierda <strong>hacia Once ▲</strong>. Cada formación es una pastilla sobre la vía con su número adentro; si es un <strong>local</strong>, se pinta de fucsia. Tocá una formación para marcarla como <strong>tu tren</strong>. <span class="last-update-badge" id="mapaVivoEstado">🕐 conectando…</span></p>
-      <p class="mv-aviso">📡 La posición sale del GPS de la formación cuando está disponible. Si no, se ESTIMA por horarios entre la última estación confirmada y la siguiente (círculo con borde punteado) y puede estar corrida, sobre todo con demoras grandes.</p>
-      <div class="mv-leyenda">
-        <span><i style="background:var(--green)"></i> en horario</span>
-        <span><i style="background:var(--yellow)"></i> demorado</span>
-        <span><i style="background:var(--red)"></i> muy demorado</span>
-        <span><i style="background:#9CA3AF"></i> cancelado</span>
-        <span><i style="background:var(--local)"></i> local (sale de Flores, Liniers, Merlo o Castelar)</span>
-        <span><i style="background:transparent;border:2px solid #4338CA"></i> origen inusual</span>
-        <span><i style="background:var(--green);border:2px dashed #fff;box-shadow:0 0 0 1px var(--muted)"></i> posición estimada (sin GPS)</span>
-      </div>
       <div class="mv-mio-panel" id="mvMio">
         <p class="mv-mio-titulo">📍 ¿Dónde está mi tren?</p>
         <p class="mv-mio-sub">Elegí el sentido en el que viajás, dónde lo tomaste y a qué hora: te marcamos tu formación en el mapa.</p>
@@ -4767,7 +4757,7 @@ renderStations();
   setInterval(actualizar, 20000);
 })();
 </script>
-<script src="mapa-lite.js?v=2"></script>
+<script src="mapa-lite.js?v=3"></script>
 <script>
 // Mapa esquemático en vivo (dos vías) — pide los datos al bot (trenbot.onrender.com).
 // Posición interpolada por horario, no GPS real (ver aviso en la sección).
