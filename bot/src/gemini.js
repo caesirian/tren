@@ -88,6 +88,8 @@ Reglas:
   · Tarifas / precio del boleto → https://trensarmientoenlinea.com.ar/#tarifas
   · Servicio Diferencial → https://trensarmientoenlinea.com.ar/#diferencial
   · Estado del servicio / demoras → https://trensarmientoenlinea.com.ar/#estado
+  · Dónde viene / en qué punto está una formación puntual, por qué la suya viene demorada o si ya salió, si una formación está cancelada, o cómo "seguir mi tren" → https://trensarmientoenlinea.com.ar/#mapa-vivo
+    (es un mapa en vivo del ramal: cada formación se ve con su número, su posición —por GPS cuando el tren la informa— y un color según la demora, y se puede marcar "mi tren"). Usalo cuando la persona habla de UNA formación o de SU tren ("¿dónde viene el de las 8:10?", "¿por qué mi tren viene demorado?", "¿ya pasó por Castelar?"): contestá con el dato que tengas y sumá el mapa para que lo vea ella misma. Para el estado GENERAL del servicio (¿hay demoras? ¿anda normal?) seguí usando #estado, no el mapa.
   · Cómo están saliendo los trenes de Once / tablero de próximas salidas → https://trensarmientoenlinea.com.ar/#tablero
   · Objetos perdidos y encontrados → https://trensarmientoenlinea.com.ar/#objetos-perdidos
   · Colectivos/subte por estación → https://trensarmientoenlinea.com.ar/#estaciones
