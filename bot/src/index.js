@@ -3108,15 +3108,18 @@ async function chequeoPeriodicoProxy(origen) {
     }
     if (!suspendidoDemoras) {
       for (const t of demorasProxy.textosGrupo || []) {
-        if (mapaDemoras && modoMapa === "grupo" && process.env.ALLOWED_GROUP_ID) {
-          // Modo grupo: el mismo resumen sale como foto con el mapa (un solo mensaje).
-          await bot.telegram.sendPhoto(process.env.ALLOWED_GROUP_ID, { source: mapaDemoras.png }, { caption: mapaDemoras.ubicaciones ? `${t}\n\n${mapaDemoras.ubicaciones}` : t, message_thread_id: TEMA_ALERTAS })
+        // Modo "grupo": siempre. Modo "grave" (por defecto): solo si hay demoras generalizadas (demoraGrave).
+        const mapaAlGrupo = mapaDemoras && process.env.ALLOWED_GROUP_ID && (modoMapa === "grupo" || (modoMapa === "grave" && mapaDemoras.grave));
+        if (mapaAlGrupo) {
+          // El mismo resumen sale como foto con el mapa (un solo mensaje).
+          const captionMapa = `${t}${mapaDemoras.ubicaciones ? `\n\n${mapaDemoras.ubicaciones}` : ""}${mapaDemoras.grave ? "\n\n🗺️ Mapa en vivo: https://trensarmientoenlinea.com.ar/#mapa-vivo" : ""}`.slice(0, 1024);
+          await bot.telegram.sendPhoto(process.env.ALLOWED_GROUP_ID, { source: mapaDemoras.png }, { caption: captionMapa, message_thread_id: TEMA_ALERTAS })
             .catch(async (err) => { console.error("Error mandando el mapa de demoras al grupo:", err.message); await publicarEnGrupo(t); });
         } else {
           await publicarEnGrupo(t);
         }
         // Modo privado: el mapa le llega solo al admin, con el mismo texto que salió en el grupo.
-        if (mapaDemoras && modoMapa === "privado" && process.env.ADMIN_TELEGRAM_ID) {
+        if (mapaDemoras && !mapaAlGrupo && ["privado", "grave"].includes(modoMapa) && process.env.ADMIN_TELEGRAM_ID) {
           await bot.telegram.sendPhoto(process.env.ADMIN_TELEGRAM_ID, { source: mapaDemoras.png }, { caption: `${t}${mapaDemoras.ubicaciones ? `\n\n${mapaDemoras.ubicaciones}` : ""}\n\n🧪 Prueba privada: el mapa no se envió al grupo.\n📡 ${mapaDemoras.porGps} por GPS, ${mapaDemoras.estimadas} estimadas por horarios.` })
             .catch((err) => console.error("Error mandando el mapa de demoras al admin:", err.message));
         }

@@ -88,9 +88,19 @@ export function lineasUbicacionDemoradas(trenes, max = 4) {
   return lineas.join("\n");
 }
 
+// Modos: "grave" (por defecto: el mapa va al grupo solo cuando hay demoras generalizadas;
+// el resto de las veces, copia privada al admin), "grupo" (siempre al grupo), "privado" (siempre
+// y solo al admin) u "off".
 export function mapaDemorasModo() {
-  const m = String(process.env.MAPA_DEMORAS_MODO ?? "privado").trim().toLowerCase();
-  return ["off", "grupo"].includes(m) ? m : "privado";
+  const m = String(process.env.MAPA_DEMORAS_MODO ?? "grave").trim().toLowerCase();
+  return ["off", "grupo", "privado"].includes(m) ? m : "grave";
+}
+
+// "Mucha demora": al menos MAPA_DEMORAS_GRAVE_TRENES (4) formaciones con MAPA_DEMORAS_GRAVE_MIN (20) min o más.
+export function demoraGrave(trenes) {
+  const min = Number(process.env.MAPA_DEMORAS_GRAVE_MIN) > 0 ? Number(process.env.MAPA_DEMORAS_GRAVE_MIN) : 20;
+  const cant = Number(process.env.MAPA_DEMORAS_GRAVE_TRENES) > 0 ? Number(process.env.MAPA_DEMORAS_GRAVE_TRENES) : 4;
+  return trenes.filter((t) => (t.demora || 0) >= min).length >= cant;
 }
 
 // Trenes del barrido listos para dibujar: { numero, sentido, posicion, demora, local }.
@@ -361,5 +371,5 @@ export async function imagenMapaDemoras() {
   const trenes = await trenesParaMapa();
   const png = generarImagenMapaDemoras(trenes, hora(new Date().toISOString()));
   const porGps = trenes.filter(esGps).length;
-  return { png, trenes, demorados: trenes.filter(esDemorado).length, porGps, estimadas: trenes.length - porGps, ubicaciones: lineasUbicacionDemoradas(trenes) };
+  return { png, trenes, grave: demoraGrave(trenes), demorados: trenes.filter(esDemorado).length, porGps, estimadas: trenes.length - porGps, ubicaciones: lineasUbicacionDemoradas(trenes) };
 }
