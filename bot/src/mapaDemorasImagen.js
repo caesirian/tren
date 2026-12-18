@@ -100,7 +100,7 @@ export function mapaDemorasModo() {
 export function demoraGrave(trenes) {
   const min = Number(process.env.MAPA_DEMORAS_GRAVE_MIN) > 0 ? Number(process.env.MAPA_DEMORAS_GRAVE_MIN) : 20;
   const cant = Number(process.env.MAPA_DEMORAS_GRAVE_TRENES) > 0 ? Number(process.env.MAPA_DEMORAS_GRAVE_TRENES) : 4;
-  return trenes.filter((t) => (t.demora || 0) >= min).length >= cant;
+  return trenes.filter((t) => !t.cancelado && (t.demora || 0) >= min).length >= cant;
 }
 
 // Trenes del barrido listos para dibujar: { numero, sentido, posicion, demora, local }.
@@ -117,13 +117,14 @@ export async function trenesParaMapa() {
     }
   }
   return trenes
-    .filter((t) => !t.cancelado && Number.isFinite(t.posicion))
+    .filter((t) => Number.isFinite(t.posicion) && (!t.cancelado || t.fuente === "gps"))
     .map((t) => ({
       numero: t.numero,
       sentido: t.sentido,
       posicion: t.posicion,
       demora: t.demoraMax || 0,
       local: t.numero != null && locales.has(t.numero),
+      cancelado: !!t.cancelado,
       fuente: t.fuente === "gps" ? "gps" : "estimada",
     }));
 }
@@ -135,7 +136,7 @@ function circulo(ctx, x, y, r, relleno, borde, ancho = 1) {
   if (borde) { ctx.strokeStyle = borde; ctx.lineWidth = ancho; ctx.stroke(); }
 }
 
-const esDemorado = (t) => t.demora >= UMBRAL_DEMORA_MIN;
+const esDemorado = (t) => !t.cancelado && t.demora >= UMBRAL_DEMORA_MIN;
 const esGps = (t) => t.fuente === "gps";
 
 function partesDeTren(t) {
@@ -204,7 +205,7 @@ function elementosDeVia(trenes, idxOrigen) {
 }
 
 // trenes: salida de trenesParaMapa(). Devuelve un Buffer PNG.
-export function generarImagenMapaDemoras(trenes, horaTexto = "") {
+export function generarImagenMapaDemorasClasico(trenes, horaTexto = "") {
   const vias = [
     { x: X_VIA_ONCE, items: elementosDeVia(trenes.filter((t) => /^moreno-once$/i.test(t.sentido || "")), NOMBRES.length - 1) },
     { x: X_VIA_MORENO, items: elementosDeVia(trenes.filter((t) => !/^moreno-once$/i.test(t.sentido || "")), 0) },
@@ -363,6 +364,164 @@ export function generarImagenMapaDemoras(trenes, horaTexto = "") {
   ctx.fillStyle = C.suave;
   ctx.fillText("Estimada (hueco)", 221, yLeyenda);
 
+  return canvas.toBuffer("image/png");
+}
+
+
+// ── Mapa estilo "lite" (el mismo diseño del sitio y de la app lite) ─────────────────────────────
+// Dos vías: izquierda ▲ A Once, derecha ▼ A Moreno. Cada formación es una pastilla con su número:
+// verde en horario, amarillo 10+, rojo 20+, fucsia local, gris transparente cancelada; borde
+// punteado y algo de transparencia si la posición es estimada. Las demoras de 10+ min llevan
+// además una etiqueta "+N" para que se lea sin abrir nada.
+const L = {
+  W: 360, FILA: 34, X_ONCE: 26, X_MORENO: 74, X_NOMBRE: 112, TOPE_TARJETA: 118, PX: 10,
+  verde: "#15803D", amarillo: "#D97706", rojo: "#DC2626", fucsia: "#C026D3", gris: "#6B7280",
+  navy: "#002B5C", azul: "#0055A4", muted: "#5A7A99", texto: "#1A2C42", via: "#E1EAF3", fondo: "#F2F7FB", borde: "#CDDAEA",
+};
+
+function rectRedondo(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function colorPastilla(t) {
+  if (t.cancelado) return L.gris;
+  if (t.local) return L.fucsia;
+  if (t.demora >= 20) return L.rojo;
+  if (t.demora >= UMBRAL_DEMORA_MIN) return L.amarillo;
+  return L.verde;
+}
+
+function pastilla(ctx, cx, cy, texto, color, { estimada = false, cancelado = false, demora = 0 } = {}) {
+  ctx.save();
+  ctx.globalAlpha = cancelado ? 0.4 : estimada ? 0.78 : 1;
+  ctx.shadowColor = "rgba(0,43,92,0.35)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+  rectRedondo(ctx, cx - 23, cy - 13, 46, 26, 13);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.lineWidth = 2; ctx.strokeStyle = "#fff";
+  if (estimada) ctx.setLineDash([4, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#fff"; ctx.font = fuente(11, true).replace(FUENTE + ", sans-serif", "monospace"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(texto, cx, cy + 0.5);
+  ctx.restore();
+  if (!cancelado && demora >= UMBRAL_DEMORA_MIN) {
+    const et = `+${demora}`;
+    ctx.save();
+    ctx.font = fuente(9.5, true);
+    const w = ctx.measureText(et).width + 8;
+    const bx = cx + 23 - w + 8, by = cy + 7;
+    rectRedondo(ctx, bx, by, w, 13, 6.5);
+    ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = color; ctx.stroke();
+    ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(et, bx + w / 2, by + 7);
+    ctx.restore();
+  }
+}
+
+// trenes: salida de trenesParaMapa(). Devuelve un Buffer PNG.
+export function generarImagenMapaDemoras(trenes, horaTexto = "") {
+  const n = NOMBRES.length;
+  const ultimo = n - 1;
+  const alto = Math.ceil(L.TOPE_TARJETA + 12 + n * L.FILA + 12 + 92);
+  const canvas = createCanvas(L.W * S, alto * S);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(S, S);
+  ctx.fillStyle = L.fondo; ctx.fillRect(0, 0, L.W, alto);
+
+  // Título y hora
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  ctx.fillStyle = L.navy; ctx.font = fuente(17, true);
+  ctx.fillText("Tren Sarmiento · formaciones", L.PX + 2, 28);
+  if (horaTexto) { ctx.textAlign = "right"; ctx.fillStyle = L.muted; ctx.font = fuente(13); ctx.fillText(horaTexto, L.W - L.PX - 2, 28); }
+
+  // Resumen: cuántas formaciones van hacia cada lado
+  const hacia = { moreno: trenes.filter((t) => !/^moreno-once$/i.test(t.sentido || "")), once: trenes.filter((t) => /^moreno-once$/i.test(t.sentido || "")) };
+  [["moreno", "hacia Moreno", L.PX], ["once", "hacia Once", L.W / 2 + 4]].forEach(([k, txt, x]) => {
+    const w = L.W / 2 - L.PX - 4;
+    rectRedondo(ctx, x, 40, w, 52, 12); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = L.borde; ctx.stroke();
+    ctx.textAlign = "left"; ctx.fillStyle = L.navy; ctx.font = fuente(22, true); ctx.fillText(String(hacia[k].length), x + 10, 66);
+    ctx.fillStyle = L.muted; ctx.font = fuente(12); ctx.fillText(txt, x + 10, 83);
+  });
+
+  // Tarjeta del mapa
+  const ty = 104, th = alto - ty - 92;
+  ctx.save(); ctx.shadowColor = "rgba(0,43,92,0.09)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 2;
+  rectRedondo(ctx, L.PX, ty, L.W - 2 * L.PX, th, 16); ctx.fillStyle = "#fff"; ctx.fill(); ctx.restore();
+  rectRedondo(ctx, L.PX, ty, L.W - 2 * L.PX, th, 16); ctx.lineWidth = 1; ctx.strokeStyle = L.borde; ctx.stroke();
+
+  const ox = L.PX, y0 = ty + 40; // y0 = tope del primer renglón
+  ctx.textAlign = "center"; ctx.fillStyle = L.muted; ctx.font = fuente(9.5, true);
+  // Los triángulos se dibujan (Roboto no trae ▲▼ y salen como cuadraditos).
+  [[L.X_ONCE, true, "ONCE"], [L.X_MORENO, false, "MORENO"]].forEach(([x, arriba, b]) => {
+    const cx = ox + x, cy = ty + 15;
+    ctx.beginPath();
+    if (arriba) { ctx.moveTo(cx - 12, cy + 3); ctx.lineTo(cx - 8, cy - 3); ctx.lineTo(cx - 4, cy + 3); }
+    else { ctx.moveTo(cx - 12, cy - 3); ctx.lineTo(cx - 8, cy + 3); ctx.lineTo(cx - 4, cy - 3); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillText("A", cx + 3, ty + 18); ctx.fillText(b, cx, ty + 29);
+  });
+
+  // Vías
+  const yEst = (i) => y0 + i * L.FILA + L.FILA / 2;
+  [L.X_ONCE, L.X_MORENO].forEach((x) => { rectRedondo(ctx, ox + x - 2, yEst(0), 4, yEst(ultimo) - yEst(0), 2); ctx.fillStyle = L.via; ctx.fill(); });
+
+  // Estaciones
+  NOMBRES.forEach((nom, i) => {
+    const cab = i === 0 || i === ultimo, y = yEst(i);
+    [L.X_ONCE, L.X_MORENO].forEach((x) => {
+      ctx.beginPath(); ctx.arc(ox + x, y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = cab ? L.navy : "#fff"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = cab ? L.navy : L.azul; ctx.stroke();
+    });
+    ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillStyle = cab ? L.navy : L.texto; ctx.font = fuente(14, cab);
+    ctx.fillText(nom, ox + L.X_NOMBRE, y + 0.5);
+  });
+
+  // Formaciones. En cada cabecera las que están juntas se resumen en una sola pastilla "×N".
+  const dibujarVia = (lista, x) => {
+    const sueltas = [], cabeceras = { 0: [], [ultimo]: [] };
+    for (const t of lista) {
+      const pos = Math.min(Math.max(t.posicion, 0), ultimo);
+      if (pos <= MARGEN_CABECERA) cabeceras[0].push(t);
+      else if (pos >= ultimo - MARGEN_CABECERA) cabeceras[ultimo].push(t);
+      else sueltas.push({ t, y: yEst(pos) });
+    }
+    for (const [idx, grupo] of Object.entries(cabeceras)) {
+      if (!grupo.length) continue;
+      const y = yEst(Number(idx));
+      if (grupo.length === 1) { sueltas.push({ t: grupo[0], y }); continue; }
+      const peor = grupo.filter((t) => !t.cancelado).sort((a, b) => b.demora - a.demora)[0] || grupo[0];
+      sueltas.push({ t: peor, y, resumen: `×${grupo.length}`, estimada: grupo.every((t) => !esGps(t)) });
+    }
+    sueltas.sort((a, b) => a.y - b.y).forEach(({ t, y, resumen, estimada }) =>
+      pastilla(ctx, ox + x, y, resumen || String(t.numero ?? "?"), colorPastilla(t), { estimada: estimada ?? !esGps(t), cancelado: !!t.cancelado, demora: t.demora || 0 }));
+  };
+  dibujarVia(hacia.once, L.X_ONCE);
+  dibujarVia(hacia.moreno, L.X_MORENO);
+
+  // Leyenda
+  const ly = ty + th + 18;
+  const items = [["En horario", L.verde], ["Demora 10+", L.amarillo], ["Demora 20+", L.rojo], ["Local", L.fucsia], ["Cancelado", L.gris]];
+  ctx.font = fuente(11.5); ctx.textBaseline = "middle";
+  let lx = L.PX + 4, lyy = ly;
+  items.forEach(([txt, col], i) => {
+    const w = ctx.measureText(txt).width + 24;
+    if (lx + w > L.W - L.PX) { lx = L.PX + 4; lyy += 18; }
+    ctx.globalAlpha = txt === "Cancelado" ? 0.4 : 1;
+    ctx.beginPath(); ctx.arc(lx + 4, lyy, 4.5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = L.muted; ctx.textAlign = "left"; ctx.fillText(txt, lx + 13, lyy + 0.5);
+    lx += w;
+  });
+  ctx.fillStyle = L.muted; ctx.font = fuente(10.5); ctx.textAlign = "left";
+  ctx.fillText("Borde punteado: posición estimada por horario (sin GPS).", L.PX + 4, lyy + 24);
+  ctx.fillText("trensarmientoenlinea.com.ar/#mapa-vivo", L.PX + 4, lyy + 40);
   return canvas.toBuffer("image/png");
 }
 
