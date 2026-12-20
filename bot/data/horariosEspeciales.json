@@ -1,0 +1,15 @@
+{
+  "_ayuda": "Horarios especiales por fecha (YYYY-MM-DD). Tienen prioridad sobre el cronograma de domingo/feriado. Completar con los datos del comunicado oficial; si primerTren/ultimoTren quedan vacíos, el bot usa el cronograma de domingo/feriado y lo aclara.",
+  "2026-12-25": {
+    "titulo": "Navidad",
+    "primerTren": { "desdeOnce": "", "desdeMoreno": "" },
+    "ultimoTren": { "desdeOnce": "", "desdeMoreno": "" },
+    "nota": ""
+  },
+  "2027-01-01": {
+    "titulo": "Año Nuevo",
+    "primerTren": { "desdeOnce": "", "desdeMoreno": "" },
+    "ultimoTren": { "desdeOnce": "", "desdeMoreno": "" },
+    "nota": ""
+  }
+}

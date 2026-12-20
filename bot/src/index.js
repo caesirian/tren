@@ -74,6 +74,7 @@ import { chequearYEnviarInformeDiario, generarInformeTexto, listarFallidosRecien
 import { encolarReintento, listaPendientes, marcarIntento, quitarDeCola } from "./retryQueue.js";
 import { esInsulto } from "./insultDetector.js";
 import { excedioLimite } from "./rateLimiter.js";
+import { bloqueHorariosEspeciales } from "./horariosEspeciales.js";
 import { analizarComunicadoImagen, guardarComunicado, comunicadosRecientes, listarComunicados, hashImagen, esImagenYaProcesada, buscarComunicadoDuplicado, registrarImagenDescartada } from "./imageIntel.js";
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -480,6 +481,11 @@ Esta es la lista completa del día, incluidos los que ya salieron: dala completa
     const enVivo = await estadoLocalesParaBot({ estacion: null, pregunta, ahora }).catch((err) => { console.error("Error armando estado de locales:", err.message); return null; });
     if (enVivo) partes.push(enVivo);
   } else if (/último|ultimo|primer(o)?\s+tren|primeros?\s+servicios?/i.test(pregunta)) {
+    // Fecha puntual con horario especial (feriados con comunicado): manda sobre "hoy".
+    const especial = bloqueHorariosEspeciales(pregunta, new Date());
+    if (especial) {
+      partes.push(especial); // el horario de "hoy" no aplica a esa fecha: no se agrega
+    } else {
     // Preguntan por el primer/último tren sin decir de qué estación — les doy
     // el horario real de las terminales (Once y Moreno), que es lo más útil.
     const ahora = new Date();
@@ -491,6 +497,7 @@ IMPORTANTE: el servicio NO es 24 horas continuas — hay un corte real en la mad
 Desde Once: primer tren ${ext.desdeOnce.primero} hs, último tren ${ext.desdeOnce.ultimo} hs (penúltimo ${ext.desdeOnce.penultimo} hs).
 Desde Moreno: primer tren ${ext.desdeMoreno.primero} hs, último tren ${ext.desdeMoreno.ultimo} hs (penúltimo ${ext.desdeMoreno.penultimo} hs).
 Si preguntan por una estación intermedia puntual, avisá que el horario ahí es un poco después del de Once (yendo hacia Moreno) o un poco después del de Moreno (yendo hacia Once), y sugerí preguntar mencionando esa estación para el cálculo exacto.`);
+    }
   }
 
   return partes.join("\n");
