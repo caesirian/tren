@@ -28,6 +28,8 @@ export function fechasEnPregunta(pregunta, ahora = new Date()) {
   for (const m of t.matchAll(/\b(\d{1,2})\s*(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/g)) agregar(Number(m[1]), MESES[m[2]]);
   for (const m of t.matchAll(/\b(\d{1,2})[\/\-](\d{1,2})\b/g)) agregar(Number(m[1]), Number(m[2]));
   if (/navidad/.test(t)) agregar(25, 12);
+  if (/nochebuena/.test(t)) agregar(24, 12);
+  if (/nochevieja|fin\s+de\s+a[nñ]o/.test(t)) agregar(31, 12);
   if (/a[nñ]o\s+nuevo/.test(t)) agregar(1, 1);
   return [...out].sort();
 }
