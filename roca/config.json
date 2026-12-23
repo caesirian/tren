@@ -1,0 +1,17 @@
+{
+  "linea": "Roca",
+  "proxy": "https://ariedro.dev/api-trenes",
+  "intervaloSegundos": 60,
+  "sondear": [
+    { "nombre": "Plaza Constitucion", "buscar": "Constitu" },
+    { "nombre": "Lanus", "buscar": "Lan" },
+    { "nombre": "Temperley", "buscar": "Temperley" },
+    { "nombre": "Ezeiza", "buscar": "Ezeiza" },
+    { "nombre": "Glew", "buscar": "Glew" },
+    { "nombre": "Alejandro Korn", "buscar": "Korn" }
+  ],
+  "ramales": {
+    "ezeiza": ["Plaza Constitución","Hipólito Yrigoyen","Darío Santillán y Maximiliano Kosteki","Gerli","Lanús","Remedios de Escalada","Banfield","Lomas de Zamora","Temperley","Turdera","Llavallol","Luis Guillón","Monte Grande","El Jagüel","Ezeiza"],
+    "korn": ["Plaza Constitución","Hipólito Yrigoyen","Darío Santillán y Maximiliano Kosteki","Gerli","Lanús","Remedios de Escalada","Banfield","Lomas de Zamora","Temperley","Adrogué","Burzaco","Longchamps","Glew","Guernica","Alejandro Korn"]
+  }
+}
