@@ -31,6 +31,11 @@ export function fechasEnPregunta(pregunta, ahora = new Date()) {
   if (/nochebuena/.test(t)) agregar(24, 12);
   if (/nochevieja|fin\s+de\s+a[nñ]o/.test(t)) agregar(31, 12);
   if (/a[nñ]o\s+nuevo/.test(t)) agregar(1, 1);
+  // "hoy" / "mañana" (no confundir con la franja "a la mañana").
+  const s = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\b(a|por|de|en|esta) la manana\b|\besta manana\b/g, "");
+  if (/\bhoy\b|\besta (noche|tarde)\b/.test(s)) out.add(hoyAR(ahora));
+  if (/\bmanana\b/.test(s)) out.add(hoyAR(new Date(ahora.getTime() + 86400000)));
+  for (const m of t.matchAll(/\bel (24|25|31)\b/g)) agregar(Number(m[1]), 12);
   return [...out].sort();
 }
 
@@ -39,7 +44,7 @@ export function bloqueHorariosEspeciales(pregunta, ahora = new Date()) {
   const datos = cargar();
   const hoy = hoyAR(ahora);
   const fechas = new Set(fechasEnPregunta(pregunta, ahora));
-  if (datos[hoy]) fechas.add(hoy);
+  if (!fechas.size && datos[hoy]) fechas.add(hoy); // sin fecha en la pregunta: hoy
   const partes = [];
   for (const f of [...fechas].sort()) {
     const e = datos[f];
@@ -49,10 +54,25 @@ export function bloqueHorariosEspeciales(pregunta, ahora = new Date()) {
     const lineas = [];
     if (p.desdeOnce || p.desdeMoreno) lineas.push(`Primer tren: desde Once ${p.desdeOnce || "s/d"} hs, desde Moreno ${p.desdeMoreno || "s/d"} hs.`);
     if (u.desdeOnce || u.desdeMoreno) lineas.push(`Último tren: desde Once ${u.desdeOnce || "s/d"} hs, desde Moreno ${u.desdeMoreno || "s/d"} hs.`);
-    if (e.nota) lineas.push(e.nota);
+    if (e.nota) lineas.push(e.nota.replace(/\s*\(llega [\d:]+\)/g, "").replace(/\s*y llega a [^\d;.]+[\d:]+/g, ""));
     if (!lineas.length) continue; // excepción sin datos cargados: no inventar
     partes.push(`${e.titulo || "Fecha especial"} (${d}/${m}/${y}): ${lineas.join(" ")}`);
   }
   if (!partes.length) return "";
   return `\n== HORARIOS ESPECIALES POR FECHA (comunicado oficial; MANDAN sobre el cronograma de domingo/feriado) ==\n${partes.join("\n")}\nPara esas fechas dá estos horarios exactos. No uses el cronograma genérico de feriado ni los horarios de hoy.`;
+}
+
+// ¿Sale este tren en esa fecha? Recorta el cronograma genérico según el comunicado.
+const mins = (h) => h ? Number(h.split(":")[0]) * 60 + Number(h.split(":")[1]) : null;
+export const claveFecha = hoyAR;
+export function circulaEnFecha(tren, dir, fecha) {
+  const e = cargar()[fecha];
+  const cab = dir === "m" ? (tren.first === 0 && "desdeOnce") : (tren.first === 15 && "desdeMoreno");
+  if (!e || !cab) return true;
+  const salida = tren.t[tren.first];
+  const desde = mins(e.primerTren?.[cab]), hasta = mins(e.ultimoTren?.[cab]);
+  return (desde == null || salida >= desde) && (hasta == null || salida <= hasta);
+}
+export function tipoDiaEspecial(fecha) {
+  return { "2026-12-24": "sab", "2026-12-25": "dom", "2026-12-31": "sab", "2027-01-01": "dom" }[fecha];
 }

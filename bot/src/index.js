@@ -74,7 +74,7 @@ import { chequearYEnviarInformeDiario, generarInformeTexto, listarFallidosRecien
 import { encolarReintento, listaPendientes, marcarIntento, quitarDeCola } from "./retryQueue.js";
 import { esInsulto } from "./insultDetector.js";
 import { excedioLimite } from "./rateLimiter.js";
-import { bloqueHorariosEspeciales } from "./horariosEspeciales.js";
+import { bloqueHorariosEspeciales, fechasEnPregunta } from "./horariosEspeciales.js";
 import { analizarComunicadoImagen, guardarComunicado, comunicadosRecientes, listarComunicados, hashImagen, esImagenYaProcesada, buscarComunicadoDuplicado, registrarImagenDescartada } from "./imageIntel.js";
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -190,7 +190,9 @@ function pareceConsultaRelevante(text) {
   if (esComentarioPositivo(lower)) return false; // comentario de que viajó bien: no se responde
   const tieneTema = PALABRAS_TEMA.some((p) => lower.includes(p));
   const tienePregunta = PISTAS_PREGUNTA_FUERTES.some((p) => lower.includes(p)) || RE_PISTAS_PREGUNTA_DEBILES.test(lower);
-  return tieneTema && tienePregunta;
+  // "¿Hasta qué hora andan el 24?" no nombra al tren pero es una consulta.
+  const porFecha = fechasEnPregunta(lower).length > 0 && /hasta qu[eé] hora|horarios?|trenes|circulan?|andan?\b/i.test(lower);
+  return (tieneTema || porFecha) && tienePregunta;
 }
 
 function limpiarMencion(text) {

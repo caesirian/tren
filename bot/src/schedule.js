@@ -1,3 +1,4 @@
+import { claveFecha, circulaEnFecha, tipoDiaEspecial } from "./horariosEspeciales.js";
 // src/schedule.js
 // Cronograma oficial del ramal Once-Moreno (Trenes Argentinos, vigente desde el
 // 09/03/2026), transcripto tren por tren desde el PDF oficial. Es EXACTAMENTE la
@@ -653,6 +654,8 @@ export function horaArgentinaTexto(date = new Date()) {
 }
 
 export function getDayType(date = new Date()) {
+  const especial = tipoDiaEspecial(claveFecha(date));
+  if (especial) return especial;
   const d = horaArgentina(date).weekday;
   return d === 0 ? "dom" : d === 6 ? "sab" : "lv";
 }
@@ -723,17 +726,17 @@ export function proximosTrenesEnEstacion({ estacionId, sentido = null, ahora = n
   const nowMins = toMins(hour, minute);
   // Además de hoy, los trenes de ayer que siguen circulando pasada la medianoche.
   const fuentes = [
-    { dia: getDayType(ahora), shift: 0 },
-    { dia: getPrevDayType(ahora), shift: -1440 },
+    { dia: getDayType(ahora), shift: 0, fecha: claveFecha(ahora) },
+    { dia: getPrevDayType(ahora), shift: -1440, fecha: claveFecha(new Date(ahora.getTime() - 86400000)) },
   ];
 
   const buscar = (dir, idTerminal) => {
     if (estacionId === idTerminal) return []; // ahí el tren termina, no sale
     const encontrados = [];
-    for (const { dia, shift } of fuentes) {
+    for (const { dia, shift, fecha } of fuentes) {
       for (const tr of TRENES[dia][dir]) {
         const min = tr.t[estacionId];
-        if (min == null) continue; // ese tren no pasa por esta estación
+        if (min == null || !circulaEnFecha(tr, dir, fecha)) continue; // ese tren no pasa por esta estación
         if (min + shift - nowMins >= -1) encontrados.push(min + shift);
       }
     }
@@ -755,7 +758,7 @@ export function ultimosTrenes(ahora = new Date()) {
   const dt = getDayType(ahora);
   const salidas = (dir, terminal) =>
     TRENES[dt][dir]
-      .filter((tr) => tr.first === terminal)
+      .filter((tr) => tr.first === terminal && circulaEnFecha(tr, dir, claveFecha(ahora)))
       .map((tr) => tr.t[terminal])
       .sort((a, b) => a - b);
   const on = salidas("m", 0);
