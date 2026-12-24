@@ -1,0 +1,23 @@
+{
+  "_ayuda": "Horarios especiales por fecha (YYYY-MM-DD), del comunicado de servicio de Trenes Argentinos (Castelar, 19/12/2026). Tienen prioridad sobre el cronograma genérico. Si primerTren/ultimoTren quedan vacíos, ese dato no se informa como especial.",
+  "2026-12-24": {
+    "titulo": "Nochebuena",
+    "ultimoTren": { "desdeOnce": "21:36", "desdeMoreno": "21:00" },
+    "nota": "Servicio con horario de sábado y cierre anticipado nocturno. Último tren Once-Moreno: sale de Once 21:36 y llega a Moreno 22:54; último tren Moreno-Once: sale de Moreno 21:00 y llega a Once 22:20. Merlo-Las Heras: último a Las Heras sale de Merlo 18:49 (llega 19:42) y último a Marcos Paz sale de Merlo 20:17 (llega 20:51); último de Las Heras a Merlo sale 20:02 (llega 20:55) y último de Marcos Paz a Merlo sale 21:19 (llega 21:53). Moreno-Luján-Mercedes: último a Mercedes sale de Moreno 18:52 (llega 20:41) y último a Luján sale de Moreno 19:20 (llega 20:14); último de Luján a Moreno sale 20:46 (llega 21:37) y último de Mercedes a Moreno sale 21:01 (llega 22:34). Larga distancia/Diferencial: sin circulación."
+  },
+  "2026-12-25": {
+    "titulo": "Navidad",
+    "primerTren": { "desdeOnce": "06:06", "desdeMoreno": "05:47" },
+    "nota": "Servicio con horario de feriado. Primer tren Once-Moreno: sale de Once 06:06 y llega a Moreno 07:24; primer tren Moreno-Once: sale de Moreno 05:47 y llega a Once 07:07. Desde Castelar: primer tren a Moreno 05:12 (llega 05:37) y primer tren a Once 04:57 (llega 05:51). Merlo-Las Heras: primer tren a Marcos Paz sale de Merlo 05:41 (llega 06:15) y a Las Heras 06:39 (llega 07:32); primer tren de Marcos Paz a Merlo sale 06:43 (llega 07:17) y de Las Heras a Merlo 07:52 (llega 08:45). Moreno-Luján-Mercedes: primer tren a Luján sale de Moreno 06:17 (llega 07:11) y a Mercedes 07:30 (llega 09:19); primer tren de Luján a Moreno sale 07:31 (llega 08:22) y de Mercedes a Moreno 09:42 (llega 11:15). Larga distancia/Diferencial: sin circulación. El resto del día sigue el cronograma de domingos y feriados."
+  },
+  "2026-12-31": {
+    "titulo": "Fin de año (31/12)",
+    "ultimoTren": { "desdeOnce": "21:36", "desdeMoreno": "21:00" },
+    "nota": "Servicio con horario de sábado y cierre anticipado nocturno. Último tren Once-Moreno: sale de Once 21:36 y llega a Moreno 22:54; último tren Moreno-Once: sale de Moreno 21:00 y llega a Once 22:20. Merlo-Las Heras: último a Las Heras sale de Merlo 18:49 (llega 19:42) y último a Marcos Paz sale de Merlo 20:17 (llega 20:51); último de Las Heras a Merlo sale 20:02 (llega 20:55) y último de Marcos Paz a Merlo sale 21:19 (llega 21:53). Moreno-Luján-Mercedes: último a Mercedes sale de Moreno 18:52 (llega 20:41) y último a Luján sale de Moreno 19:20 (llega 20:14); último de Luján a Moreno sale 20:46 (llega 21:37) y último de Mercedes a Moreno sale 21:01 (llega 22:34). Larga distancia/Diferencial: sin circulación."
+  },
+  "2027-01-01": {
+    "titulo": "Año Nuevo",
+    "primerTren": { "desdeOnce": "06:06", "desdeMoreno": "05:47" },
+    "nota": "Servicio con horario de feriado. Primer tren Once-Moreno: sale de Once 06:06 y llega a Moreno 07:24; primer tren Moreno-Once: sale de Moreno 05:47 y llega a Once 07:07. Desde Castelar: primer tren a Moreno 05:12 (llega 05:37) y primer tren a Once 04:57 (llega 05:51). Merlo-Las Heras: primer tren a Marcos Paz sale de Merlo 05:41 (llega 06:15) y a Las Heras 06:39 (llega 07:32); primer tren de Marcos Paz a Merlo sale 06:43 (llega 07:17) y de Las Heras a Merlo 07:52 (llega 08:45). Moreno-Luján-Mercedes: primer tren a Luján sale de Moreno 06:17 (llega 07:11) y a Mercedes 07:30 (llega 09:19); primer tren de Luján a Moreno sale 07:31 (llega 08:22) y de Mercedes a Moreno 09:42 (llega 11:15). Larga distancia/Diferencial: sin circulación. El resto del día sigue el cronograma de domingos y feriados."
+  }
+}

@@ -74,6 +74,7 @@ import { chequearYEnviarInformeDiario, generarInformeTexto, listarFallidosRecien
 import { encolarReintento, listaPendientes, marcarIntento, quitarDeCola } from "./retryQueue.js";
 import { esInsulto } from "./insultDetector.js";
 import { excedioLimite } from "./rateLimiter.js";
+import { bloqueHorariosEspeciales } from "./horariosEspeciales.js";
 import { analizarComunicadoImagen, guardarComunicado, comunicadosRecientes, listarComunicados, hashImagen, esImagenYaProcesada, buscarComunicadoDuplicado, registrarImagenDescartada } from "./imageIntel.js";
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -387,6 +388,10 @@ ${
   // Si la pregunta menciona una o más estaciones, calculamos horarios reales
   // de HOY para CADA UNA (antes solo tomaba la primera y omitía el resto).
   const estacionesDetectadas = soloEstado ? [] : detectarEstaciones(pregunta);
+  // Horarios especiales por fecha (comunicado de feriados): valen para cualquier consulta que
+  // nombre esa fecha, con o sin estación, y mandan sobre el cronograma genérico.
+  const especial = soloEstado ? "" : bloqueHorariosEspeciales(pregunta, new Date());
+  if (especial) partes.push(especial);
   if (estacionesDetectadas.length) {
     const ahora = new Date();
     for (const estacion of estacionesDetectadas) {
@@ -480,6 +485,7 @@ Esta es la lista completa del día, incluidos los que ya salieron: dala completa
     const enVivo = await estadoLocalesParaBot({ estacion: null, pregunta, ahora }).catch((err) => { console.error("Error armando estado de locales:", err.message); return null; });
     if (enVivo) partes.push(enVivo);
   } else if (/último|ultimo|primer(o)?\s+tren|primeros?\s+servicios?/i.test(pregunta)) {
+    if (!especial) { // con fecha especial pedida, el horario de "hoy" no aplica
     // Preguntan por el primer/último tren sin decir de qué estación — les doy
     // el horario real de las terminales (Once y Moreno), que es lo más útil.
     const ahora = new Date();
@@ -491,6 +497,7 @@ IMPORTANTE: el servicio NO es 24 horas continuas — hay un corte real en la mad
 Desde Once: primer tren ${ext.desdeOnce.primero} hs, último tren ${ext.desdeOnce.ultimo} hs (penúltimo ${ext.desdeOnce.penultimo} hs).
 Desde Moreno: primer tren ${ext.desdeMoreno.primero} hs, último tren ${ext.desdeMoreno.ultimo} hs (penúltimo ${ext.desdeMoreno.penultimo} hs).
 Si preguntan por una estación intermedia puntual, avisá que el horario ahí es un poco después del de Once (yendo hacia Moreno) o un poco después del de Moreno (yendo hacia Once), y sugerí preguntar mencionando esa estación para el cálculo exacto.`);
+    }
   }
 
   return partes.join("\n");
