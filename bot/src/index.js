@@ -63,7 +63,7 @@ import { servicioSuspendido, setSinServicio, limpiarSinServicio, textoSuspendido
 import { esFuenteVerdad, procesarMensajeFuente, transcribirAudio, avisosVigentes, avisosProgramados, textoAvisosParaContexto, textoProgramadosParaContexto, cerrarTodosLosAvisos } from "./avisosFuente.js";
 import { registrarChatPrivado } from "./privateChatLogger.js";
 import { registrarChatGrupo, listarTemasRecientes } from "./groupChatLogger.js";
-import { guardarReporte, listarReportesPendientes, marcarReporteRevisado } from "./reportLogger.js";
+import { listarReportesPendientes, marcarReporteRevisado } from "./reportLogger.js";
 import { publicarNoticia, dbNoticias } from "./noticiaPublisher.js";
 import { configurarAvisoNoticias, programarAvisoNoticia, urlNoticia } from "./noticiasAviso.js";
 import { solicitarSyncNoticias } from "./noticiasSync.js";
@@ -1440,9 +1440,6 @@ bot.action(/^retomar:(.+)$/, async (ctx) => {
   }
 });
 
-// Cualquier usuario puede reportar algo (mal estado de un coche, un
-// guarda, lo que sea) sin que quede publicado en el grupo. Uso:
-// /reporte <mensaje>. Se guarda en Firestore y te llega copia por privado.
 // Lista los reportes de /reporte que todavía no marcaste como revisados,
 // con un botón para hacerlo desde acá mismo.
 bot.command("reportes", async (ctx) => {
@@ -1484,60 +1481,9 @@ bot.action(/^reprev:(.+)$/, async (ctx) => {
   }
 });
 
-bot.command("reporte", async (ctx) => {
-  if (!esChatAutorizado(ctx)) return;
-
-  const texto = (ctx.message.text || "").split(" ").slice(1).join(" ").trim();
-  if (!texto) {
-    await ctx.reply("Contame qué querés reportar así: /reporte tu mensaje. Ej: /reporte El coche 3 del tren de las 8 estaba muy sucio.");
-    return;
-  }
-
-  const esGrupo = ctx.chat?.type !== "private";
-
-  // Intenta borrar el mensaje del grupo para que el reporte no quede
-  // expuesto — requiere que el bot sea admin con permiso de borrado; si
-  // no lo tiene, sigue igual pero queda visible en el grupo (se avisa).
-  let borrado = false;
-  if (esGrupo) {
-    try {
-      await ctx.deleteMessage();
-      borrado = true;
-    } catch (err) {
-      console.error("No pude borrar el mensaje de /reporte:", err.message);
-    }
-  }
-
-  try {
-    const registro = await guardarReporte({ ctx, mensaje: texto });
-
-    if (process.env.ADMIN_TELEGRAM_ID) {
-      await bot.telegram
-        .sendMessage(process.env.ADMIN_TELEGRAM_ID, `📋 Nuevo reporte de ${registro.quien} (${registro.origen}):\n\n"${texto}"`)
-        .catch((e) => console.error("Error avisando al admin sobre reporte:", e.message));
-    }
-
-    const confirmacion = "✅ Recibimos tu reporte, gracias por ayudarnos a mejorar el servicio.";
-    if (esGrupo) {
-      // Preferimos confirmar por privado para no repetir el contenido en
-      // el grupo. Si el usuario nunca le escribió al bot, Telegram no deja
-      // mandarle DM en frío — ahí sí confirmamos en el grupo (sin repetir
-      // el texto del reporte, solo un genérico).
-      try {
-        await bot.telegram.sendMessage(ctx.from.id, confirmacion);
-      } catch {
-        await ctx
-          .reply(`${confirmacion}${borrado ? "" : "\n(no pude borrar tu mensaje del grupo, puede que siga visible)"}`)
-          .catch(() => {});
-      }
-    } else {
-      await ctx.reply(confirmacion);
-    }
-  } catch (err) {
-    console.error("Error guardando reporte:", err.message);
-    await ctx.reply("Uh, no pude guardar el reporte. Probá de nuevo en un rato, por favor.").catch(() => {});
-  }
-});
+// /reporte está desactivado: se ignora en silencio. Sin este handler el texto
+// caería en manejarTexto y el bot podría contestarlo.
+bot.command("reporte", () => {});
 
 // Si la foto la manda alguien de esColaboradorImagenes() (piloto: por ahora
 // vos; después se suman colaboradores por @usuario sin tocar código), la
