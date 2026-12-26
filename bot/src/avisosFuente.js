@@ -112,6 +112,7 @@ Criterios:
 - "normalizacion": informa que el servicio se normalizó / se restableció / ya circula normal.
 - "otro_relevante": otro dato operativo útil para pasajeros (obra, desvío, cambio de andén).
 - Si es charla común, una pregunta, un saludo, un comentario sin dato del servicio: esAviso=false, tipo="ninguno".
+- HECHOS PASADOS: si el mensaje cuenta o comenta algo que ya ocurrió (ayer, anoche, otro día) y no dice que siga afectando el servicio ahora, NO es un aviso: esAviso=false, tipo="ninguno". Aunque hable de un accidente o de una persona fallecida. Si dice que hoy o ahora sigue la afectación, sí es un aviso.
 - No inventes duraciones: si no las dice, null.
 - comienzaEn / terminaEn: calculalas a partir de la fecha y hora actual de arriba (ej. si hoy es jueves 08/10 y dice "este fin de semana", sábado = 2026-10-10). Si dice "fin de semana" sin horario, usá el sábado 00:00 y el domingo 23:59. SOLO completalas si el evento NO está ocurriendo todavía; si ya está pasando, null.
 - Si el mensaje es una sugerencia, recomendación o consulta para los pasajeros (ej. "acérquense a Once o Haedo a preguntar por el diferencial", "consultá en boletería", "fijate en la estación"), NO informa el estado del servicio: esAviso=false, tipo="ninguno". El Servicio Diferencial es un servicio normal del ramal: preguntar o hablar del diferencial NO es servicio limitado. Las estaciones que se nombran solo como lugar donde ir a consultar NO son un tramo.
@@ -133,6 +134,16 @@ const INDICIO_DE_AFECTACION = /limitad|parcial|solo (circul|hasta|entre)|unicame
 export function esSugerenciaSinAfectacion(texto) {
   const t = normSinAcentos(texto);
   return ES_SUGERENCIA_O_CONSULTA.test(t) && !INDICIO_DE_AFECTACION.test(t);
+}
+
+// Red de seguridad (dic 2026): un audio de la fuente mencionó un hecho del día
+// anterior y el bot lo volvió a tomar como actual. Si el mensaje habla del pasado
+// y no dice nada del presente, no es un aviso.
+const REFIERE_AL_PASADO = /\b(ayer|anoche|anteayer|antes de ayer)\b/;
+const INDICIO_DE_PRESENTE = /\b(hoy|ahora|todavia|aun|sigue|siguen|continua|continuan|en este momento|normaliz\w*|restablec\w*)\b/;
+export function esHechoPasado(texto) {
+  const t = normSinAcentos(texto);
+  return REFIERE_AL_PASADO.test(t) && !INDICIO_DE_PRESENTE.test(t);
 }
 
 // Fallback si Gemini falla: heurística simple para no perder un aviso real.
@@ -217,6 +228,11 @@ export async function procesarMensajeFuente({ texto, quien, userId, origen = "te
 
   if (esSugerenciaSinAfectacion(limpio)) {
     console.log("avisosFuente: sugerencia/consulta sin afectación del servicio, no se toma como aviso.");
+    return null;
+  }
+
+  if (esHechoPasado(limpio)) {
+    console.log("avisosFuente: habla de un hecho pasado, no se toma como aviso.");
     return null;
   }
 
