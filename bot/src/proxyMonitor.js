@@ -21,6 +21,7 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { detectarTramoProxy, diagnosticoTramoProxy, barridoEstructurado, datosServicio, textoCancelacion, trenesConOrigenInusual, hora, recorridoVivo, textoRecorrido } from "./appTrenes.js";
+import { sinLocales } from "./schedule.js";
 import { clasificarServicio, textoClasificacionPrivada, textoGrupoLocal } from "./locales.js";
 import { resumirDemoras } from "./resumenDemoras.js";
 import { getTramoLimitado, setTramoLimitado, limpiarTramoLimitado } from "./servicioLimitado.js";
@@ -191,6 +192,9 @@ export async function chequearOrigenesInusuales() {
 // demora fluctúe un poco. Si al chequeo siguiente la demora creció mucho
 // más, sí conviene poder volver a avisar — no implementado todavía (queda
 // para pulir si hace falta).
+// Con los locales suspendidos, el proxy puede seguir listándolos (ej. como cancelados): no se informan.
+const informables = (items) => (sinLocales() ? items.filter((i) => !clasificarServicio(i).esLocal) : items);
+
 export async function chequearDemorasProxy() {
   if (!monitorProxyActivo()) return { nuevas: [], texto: null, desactivado: true };
   let barrido;
@@ -201,7 +205,7 @@ export async function chequearDemorasProxy() {
     return { nuevas: [], texto: null, error: err.message };
   }
 
-  const demorados = barrido.todos.filter((item) => {
+  const demorados = informables(barrido.todos).filter((item) => {
     const d = datosServicio(item);
     return !d.s.cancelacion && d.demora != null && d.demora >= UMBRAL_DEMORA_MIN;
   });
@@ -305,7 +309,7 @@ export async function chequearCancelacionesProxy() {
     return { nuevas: [], texto: null, error: err.message };
   }
 
-  const canceladas = barrido.todos.filter((item) => item.r?.servicio?.cancelacion);
+  const canceladas = informables(barrido.todos).filter((item) => item.r?.servicio?.cancelacion);
   const nuevas = [];
   for (const item of canceladas) {
     const clave = claveCancelacion(item);
@@ -335,6 +339,7 @@ export async function chequearCancelacionesProxy() {
 // el cronograma, salen de otra estación o con otro horario). Aviso solo privado.
 // Una vez por tren/origen/día.
 export async function chequearLocalesFueraCronograma() {
+  if (sinLocales()) return { nuevos: [], texto: null, textosGrupo: [], desactivado: true };
   if (!monitorProxyActivo()) return { nuevos: [], texto: null, desactivado: true };
   let barrido;
   try {
@@ -429,8 +434,8 @@ export async function contextoProxyParaBot() {
 
   // Cancelaciones y leyendas primero; después los trenes con demora de 10+ min
   // (así, si preguntan por el servicio, el bot puede mencionar las demoras vigentes).
-  const conAviso = barrido.todos.filter((item) => item.r?.servicio?.cancelacion || item.r?.servicio?.leyenda);
-  const demoradosAhora = barrido.todos
+  const conAviso = informables(barrido.todos).filter((item) => item.r?.servicio?.cancelacion || item.r?.servicio?.leyenda);
+  const demoradosAhora = informables(barrido.todos)
     .filter((item) => {
       if (conAviso.includes(item)) return false;
       const d = datosServicio(item);

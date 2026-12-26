@@ -737,6 +737,7 @@ export function proximosTrenesEnEstacion({ estacionId, sentido = null, ahora = n
       for (const tr of TRENES[dia][dir]) {
         const min = tr.t[estacionId];
         if (min == null || !circulaEnFecha(tr, dir, fecha)) continue; // ese tren no pasa por esta estación
+        if (sinLocales(ahora) && tr.first !== (dir === "m" ? 0 : 15)) continue; // locales suspendidos
         if (min + shift - nowMins >= -1) encontrados.push(min + shift);
       }
     }
@@ -842,12 +843,22 @@ function construirLocales() {
 }
 export const LOCALES = construirLocales();
 
+// Desde el lunes 28/12/2026 no corren más locales, sin fecha de finalización.
+// Para reponerlos: borrar la fecha (FIN_LOCALES_DESDE = null). La web y Lite tienen la misma fecha.
+export const FIN_LOCALES_DESDE = "2026-12-28";
+export const AVISO_SIN_LOCALES = "A partir del lunes 28/12 no hay trenes locales, sin fecha de finalización.";
+export function sinLocales(ahora = new Date()) {
+  if (!FIN_LOCALES_DESDE) return false;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(ahora) >= FIN_LOCALES_DESDE;
+}
+
 const normTxt = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 // Todos los horarios de locales de una estación en el día de `ahora`, sin filtrar
 // por hora (para poder distinguir "hoy esta estación no tiene locales" de "hoy ya
 // pasaron todos"). Ordenados de más temprano a más tarde.
 export function horariosLocalesEstacion(nombreEstacion, ahora = new Date()) {
+  if (sinLocales(ahora)) return [];
   const buscado = normTxt(nombreEstacion);
   return LOCALES[getDayType(ahora)]
     .filter((l) => normTxt(l.estacion) === buscado)
@@ -872,6 +883,7 @@ export function horariosLocalesEstacionTodosLosDias(nombreEstacion) {
 
 // Próximos locales (formación vacía) de una estación, en lo que queda del día.
 export function proximosLocales(nombreEstacion, ahora = new Date()) {
+  if (sinLocales(ahora)) return [];
   const { hour, minute } = horaArgentina(ahora);
   const nowMins = toMins(hour, minute);
   const buscado = normTxt(nombreEstacion);
@@ -894,6 +906,7 @@ export function proximosLocales(nombreEstacion, ahora = new Date()) {
 // Todos los próximos locales de HOY, agrupados por estación (para cuando
 // preguntan "¿hay algún local?" sin especificar cuál).
 export function proximosLocalesTodasEstaciones(ahora = new Date()) {
+  if (sinLocales(ahora)) return {};
   const estacionesConLocales = [...new Set(LOCALES[getDayType(ahora)].map((l) => l.estacion))];
   const resultado = {};
   for (const est of estacionesConLocales) {
@@ -1029,6 +1042,7 @@ export function localesHorariosApp() {
 
 // Todos los locales del cronograma de un tipo de día, con número, para cotejar.
 export function localesConNumero(dia) {
+  if (sinLocales()) return [];
   const out = [];
   for (const dir of ["m", "o"]) {
     const terminal = dir === "m" ? 0 : 15;
@@ -1104,6 +1118,7 @@ export function paresCabecera(dia, cabeceraNombre) {
 // directo a SOFSE). Contempla los que salen pasada la medianoche del día de servicio anterior.
 // → [{ n, estacion, estacionId, min, hora, direccion: "moreno" | "once" }]
 export function localesActivos(ahora = new Date(), antesMin = 40, despuesMin = 40) {
+  if (sinLocales(ahora)) return [];
   const ahoraMin = minutoDelDia(ahora);
   const out = [];
   for (const { dia, offset } of [{ dia: getDayType(ahora), offset: 0 }, { dia: getPrevDayType(ahora), offset: -1440 }]) {

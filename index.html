@@ -606,6 +606,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   border:1px solid #fde68a !important;
 }
 
+.hora-chip.inactivo{ background:#E5E7EB; color:#9CA3AF; border-color:#D1D5DB; pointer-events:none; }
 .local-label{
   display:block;
   font-size:10px;
@@ -2888,6 +2889,7 @@ console.log('[Firebase] Listener de estado inicializado');
       <span class="section-label">🕐 Cronograma oficial</span>
       <h2 class="section-title" id="horarios-title">Horarios del tren</h2>
       <p class="section-sub">El tab activo corresponde al día de hoy. Los horarios en <strong style="color:var(--celeste);">celeste</strong> son los próximos a salir.</p>
+      <p role="note" style="margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:14px;">⚠️ A partir del lunes 28/12 no hay trenes locales, sin fecha de finalización.</p>
       <div class="horarios-card">
         <div class="horarios-header">
           <h3>📋 Once – Moreno · Línea Sarmiento 2026</h3>
@@ -4010,13 +4012,21 @@ function formatCountdown(min) {
 // ─── Buscador ─────────────────────────────────────────────────
 const getPrevDayType = () => { const d=(new Date().getDay()+6)%7; return d===0?'dom':d===6?'sab':'lv'; };
 
+// Desde el lunes 28/12/2026 no corren locales, sin fecha de finalización (misma fecha que bot/src/schedule.js).
+function sinLocales() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date()) >= '2026-12-28';
+}
+function circulan(trains, dir) {
+  return sinLocales() ? trains.filter(tr => tr.first === (dir === 'm' ? 0 : 15)) : trains;
+}
+
 function getNextTrains(oI, dI) {
   const dir     = dI > oI ? 'm' : 'o';
   const nowMins = getNow();
   // Además del cronograma de hoy, se miran los trenes de ayer que siguen circulando pasada la medianoche
   const fuentes = [
-    { trains: TRENES[getDayType()][dir],     shift: 0 },
-    { trains: TRENES[getPrevDayType()][dir], shift: -1440 }
+    { trains: circulan(TRENES[getDayType()][dir], dir),     shift: 0 },
+    { trains: circulan(TRENES[getPrevDayType()][dir], dir), shift: -1440 }
   ];
   const found = [];
   for (const { trains, shift } of fuentes) {
@@ -4038,7 +4048,7 @@ function getNextTrains(oI, dI) {
 // Duración típica del viaje entre dos estaciones según el cronograma de hoy
 function typicalTravel(oI, dI) {
   const dir = dI > oI ? 'm' : 'o';
-  const durs = TRENES[getDayType()][dir]
+  const durs = circulan(TRENES[getDayType()][dir], dir)
     .filter(tr => tr.t[oI] != null && tr.t[dI] != null)
     .map(tr => tr.t[dI] - tr.t[oI])
     .sort((a, b) => a - b);
@@ -4048,7 +4058,7 @@ function typicalTravel(oI, dI) {
 function estimateFreq(oI, dI) {
   const dir     = dI > oI ? 'm' : 'o';
   const now     = getNow();
-  const deps    = TRENES[getDayType()][dir]
+  const deps    = circulan(TRENES[getDayType()][dir], dir)
     .filter(tr => tr.t[oI] != null && tr.t[dI] != null)
     .map(tr => tr.t[oI]);
   const rel     = deps.filter(m => m >= now-30 && m <= now+90);
@@ -4216,6 +4226,7 @@ function renderHorarios() {
         const est = STATIONS[tr.first].name;
         if (localCls[est]) cls += ' ' + localCls[est];
         extra = `<span class="local-label">🚉 Local ${est}</span>`;
+        if (sinLocales()) cls = 'hora-chip inactivo';
       }
 
       return `<div class="${cls}" aria-label="${hora}">${hora}${extra}</div>`;
@@ -4826,8 +4837,8 @@ renderStations();
   function trenesEn(via, est) {
     const dir = via === "ida" ? "m" : "o";
     const fuentes = [
-      { trenes: TRENES[getDayType()][dir], soloNoche: false },
-      { trenes: TRENES[getPrevDayType()][dir], soloNoche: true }
+      { trenes: circulan(TRENES[getDayType()][dir], dir), soloNoche: false },
+      { trenes: circulan(TRENES[getPrevDayType()][dir], dir), soloNoche: true }
     ];
     const out = [];
     fuentes.forEach((f) => f.trenes.forEach((tr) => {

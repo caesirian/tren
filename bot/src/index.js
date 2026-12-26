@@ -29,7 +29,7 @@ import { enviarPush, ultimaPushId, pushAutoActivo, setPushAuto, cargarPushAuto, 
 import { crearPropuesta, revisarPropuesta } from "./propuestasEstado.js";
 import { getAlertasTrenes } from "./apiTransporte.js";
 import { responderPregunta, SIN_RESPUESTA_SENTINEL, esErrorTransitorio, generarMensajeRetomar, formatearTablaSalidas } from "./gemini.js";
-import { detectarEstaciones, proximosTrenesEnEstacion, ultimosTrenes, horaArgentinaTexto, proximosLocales, proximosLocalesTodasEstaciones, proximoDiferencial, DIFERENCIAL, horariosLocalesEstacion, horariosLocalesEstacionTodosLosDias, LOCALES, getDayType, infoTransporteEstacion, buscarEstacion, localesHorariosApp } from "./schedule.js";
+import { detectarEstaciones, proximosTrenesEnEstacion, ultimosTrenes, horaArgentinaTexto, proximosLocales, proximosLocalesTodasEstaciones, sinLocales, AVISO_SIN_LOCALES, proximoDiferencial, DIFERENCIAL, horariosLocalesEstacion, horariosLocalesEstacionTodosLosDias, LOCALES, getDayType, infoTransporteEstacion, buscarEstacion, localesHorariosApp } from "./schedule.js";
 import { registrarMensajeGrupo, getSenalComunidad } from "./complaintTracker.js";
 import { incrementarContadorMensajes, detectarTema, yaRespondidoRecientemente, registrarRespuestaAlAire, olvidarTema, esTemaEspaciado, programarRespuestaDiferida, marcarRespondidoMensaje, marcarRespondidoUsuario, enfriandoAlAire, reservarAlAire, ESPERA_AL_AIRE_MS } from "./respuestaDedupe.js";
 import { evaluarSpam } from "./spamDetector.js";
@@ -271,6 +271,10 @@ async function armarContexto(pregunta) {
     ? [`== CONSULTA DE ESTADO ACTUAL (hora en Buenos Aires: ${horaArgentinaTexto(new Date())}) ==\nLa pregunta es sobre cómo está el servicio AHORA. Respondé solo con las secciones de estado en vivo de abajo. No menciones horarios de operación, "desde la madrugada hasta pasada la medianoche", frecuencias ni cambios de fin de semana. Si no hay nada activo: "Anda normal, sin demoras reportadas."`]
     : [TREN_SARMIENTO_INFO];
 
+  if (sinLocales() && /\blocal(es)?\b/i.test(pregunta)) {
+    partes.push(`\n== LOCALES ==\n${AVISO_SIN_LOCALES} No informes horarios de locales.`);
+  }
+
   // Avisos de la fuente de verdad (texto de Vivi): van primero y mandan sobre
   // el semáforo, las alertas y la señal informal. Siempre con vencimiento.
   const avisos = await avisosVigentes();
@@ -461,17 +465,17 @@ ${tramoLimitado ? `ATENCIÓN: HAY SERVICIO LIMITADO VIGENTE (solo circulan trene
           (otros.length ? `Otros días — ${otros.join(" | ")}.\n` : "") +
           `Al responder, dá SIEMPRE el cronograma completo de hoy (todos los horarios, aunque ya hayan pasado); no lo recortes a los próximos.`;
       }
-      partes.push(`
+      if (!sinLocales()) partes.push(`
 == "LOCALES" (formaciones que arrancan VACÍAS) EN "${estacion.name}" ==
 IMPORTANTE: un "local" NO es cualquier tren que pasa por la estación — es una formación puntual que arranca vacía ahí mismo, muy buscada porque conviene subirse antes de que se llene.
 ${bloqueLocales}`);
       // Estado en vivo de los locales de la estación: ya salió / en andén esperando / aún no llegó.
-      if (/\blocal(es)?\b/i.test(pregunta)) {
+      if (!sinLocales() && /\blocal(es)?\b/i.test(pregunta)) {
         const enVivo = await estadoLocalesParaBot({ estacion: estacion.name, pregunta, ahora }).catch((err) => { console.error("Error armando estado de locales:", err.message); return null; });
         if (enVivo) partes.push(enVivo);
       }
     }
-  } else if (/\blocal(es)?\b/i.test(pregunta)) {
+  } else if (!sinLocales() && /\blocal(es)?\b/i.test(pregunta)) {
     // Preguntan por "locales" sin decir de qué estación — les paso el listado completo de hoy.
     const ahora = new Date();
     const diaHoy = getDayType(ahora);
@@ -2722,7 +2726,7 @@ app.get("/api/horarios-locales", (req, res) => {
   if (!claveTableroValida(req)) return res.status(403).json({ error: "forbidden" });
   try {
     res.set("Cache-Control", "public, max-age=300");
-    res.json({ hoy: getDayType(new Date()), dias: localesHorariosApp(), consultadoEn: new Date().toISOString() });
+    res.json({ hoy: getDayType(new Date()), suspendidos: sinLocales(), dias: localesHorariosApp(), consultadoEn: new Date().toISOString() });
   } catch (err) {
     console.error("Error en /api/horarios-locales:", err.message);
     res.status(500).json({ error: err.message });

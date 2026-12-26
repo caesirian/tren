@@ -6,7 +6,7 @@
 // con borde punteado). Misma lógica visual que la sección #mapa-vivo del sitio.
 // Página autocontenida, servida por este bot en GET /mapa-vivo.
 // Consulta a GET /api/tablero-mapa cada 15s.
-import { TRENES, STATIONS as ESTACIONES_SCHEDULE } from "./schedule.js";
+import { TRENES, sinLocales, STATIONS as ESTACIONES_SCHEDULE } from "./schedule.js";
 
 // Coordenadas de las 16 estaciones (mismas que STATIONS del sitio), en el orden
 // de ids 0 (Once) a 15 (Moreno). Las usa la "Validación de Usuario" para
@@ -196,6 +196,9 @@ const PLANTILLA_HTML = `<!doctype html>
 (function () {
   const STATIONS = __ESTACIONES__;
   const TRENES = __TRENES__;
+  // Desde el 28/12/2026 no corren locales (misma fecha que schedule.js).
+  const circulan = (trenes, dir) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()) >= "2026-12-28"
+    ? trenes.filter((tr) => tr.first === (dir === "m" ? 0 : 15)) : trenes;
   const params = new URLSearchParams(location.search);
   const key = params.get("key");
   const wrap = document.getElementById("wrap");
@@ -453,8 +456,8 @@ const PLANTILLA_HTML = `<!doctype html>
   function trenesEn(via, est) {
     const dir = via === "ida" ? "m" : "o";
     const fuentes = [
-      { trenes: TRENES[getDayType()][dir], soloNoche: false },
-      { trenes: TRENES[getPrevDayType()][dir], soloNoche: true }
+      { trenes: circulan(TRENES[getDayType()][dir], dir), soloNoche: false },
+      { trenes: circulan(TRENES[getPrevDayType()][dir], dir), soloNoche: true }
     ];
     const out = [];
     fuentes.forEach((f) => f.trenes.forEach((tr) => {

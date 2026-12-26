@@ -126,6 +126,7 @@ main { padding:calc(var(--head-h) + var(--safe-t) + 12px) 12px calc(var(--nav-h)
 .loc .cuando { text-align:right; font-size:13px; font-weight:700; color:var(--muted); line-height:1.2; }
 .loc .cuando b { display:block; font-size:18px; color:var(--blue); white-space:nowrap; }
 .loc.pasado { opacity:.45; }
+.loc.inactivo { filter:grayscale(1); opacity:.45; pointer-events:none; }
 .conf { display:inline-block; font-size:11px; font-weight:800; padding:1px 8px; border-radius:10px; background:#DCFCE7; color:#166534; margin-left:6px; letter-spacing:.2px; vertical-align:middle; }
 .loc.proximo { background:#EAF6FD; box-shadow:inset 4px 0 0 var(--celeste); }
 .sent { display:inline-block; font-size:11px; font-weight:800; padding:1px 8px; border-radius:10px; margin-left:6px; vertical-align:2px; background:var(--cel-light); color:var(--blue); }
@@ -180,6 +181,7 @@ nav button[aria-selected="true"] { color:var(--blue); }
   <!-- LOCALES -->
   <section class="vista" id="v-locales" aria-label="Horarios de los locales">
     <p class="nota">Los <b>locales</b> son trenes que salen vacíos desde una estación intermedia (no desde Once ni Moreno). Horarios del cronograma oficial.</p>
+    <p class="nota"><b>⚠️ A partir del lunes 28/12 no hay trenes locales, sin fecha de finalización.</b></p>
     <div class="seg chico" id="segDia"></div>
     <div class="seg chico" id="segSent"></div>
     <div class="chips" id="chipsLoc"></div>
@@ -465,9 +467,10 @@ nav button[aria-selected="true"] { color:var(--blue); }
     if (loc.est !== "todas" && ests.indexOf(loc.est) < 0) loc.est = "todas";
     $("chipsLoc").innerHTML = ['todas'].concat(ests).map(function (e) { return '<button class="chip" type="button" data-est="' + esc(e) + '" aria-pressed="' + (e === loc.est) + '">' + (e === "todas" ? "Todas las estaciones" : esc(bonito(e))) + "</button>"; }).join("");
     var filtrada = lista.filter(function (l) { return (loc.sent === "todos" || l.direccion === loc.sent) && (loc.est === "todas" || l.estacion === loc.est); });
-    var ahora = minAhora(), esHoy = loc.dia === hoy, proximoMarcado = false;
+    var suspendidos = d.suspendidos || new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()) >= "2026-12-28";
+    var ahora = minAhora(), esHoy = !suspendidos && loc.dia === hoy, proximoMarcado = false;
     function fila(l, pasado) {
-      var falta = l.min - ahora, clase = "loc", cuando = "";
+      var falta = l.min - ahora, clase = suspendidos ? "loc inactivo" : "loc", cuando = "";
       if (pasado) { clase += " pasado"; cuando = "ya salió"; }
       else if (esHoy) {
         if (!proximoMarcado) { clase += " proximo"; proximoMarcado = true; }
