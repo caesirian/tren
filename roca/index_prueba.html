@@ -26,30 +26,27 @@ const cfg = await (await fetch("config.json")).json();
 const sel = document.getElementById("estacion");
 const lista = document.getElementById("lista");
 const estado = document.getElementById("estado");
-const norm = t => String(t||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+const SERVIDOR = "https://tren-roca.onrender.com";
 const hora = i => new Date(i).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
-const get = async r => { const x = await fetch(cfg.proxy + r); if(!x.ok) throw new Error(x.status); return x.json(); };
 cfg.sondear.forEach((e,i) => sel.add(new Option(e.nombre, i)));
 let turno = 0;
 
 async function cargar(){
   const mio = ++turno, e = cfg.sondear[sel.value];
-  estado.textContent = "Consultando…";
+  estado.textContent = "Consultando… (la primera vez puede tardar un minuto)";
   try{
-    const d = await get(`/infraestructura/estaciones?nombre=${encodeURIComponent(e.buscar)}`);
-    const est = (Array.isArray(d) ? d : d.results || d.estaciones || []).find(x => norm(x.nombre) === norm(e.nombre));
-    if(!est) throw new Error("estación no encontrada");
-    const a = await get(`/arribos/estacion/${est.id_estacion ?? est.id}?cantidad=8`);
+    const x = await fetch(`${SERVIDOR}/api/arribos?estacion=${encodeURIComponent(e.nombre)}`, { signal: AbortSignal.timeout(70000) });
+    const d = await x.json();
+    if(!x.ok) throw new Error(d.error);
     if(mio !== turno) return;
-    const filas = (a.results||[]).filter(r => norm(r.servicio?.gerencia?.nombre).includes("roca"));
+    const filas = d.trenes;
     lista.replaceChildren(...filas.map(r => {
-      const s = r.servicio, l = r.arribo?.llegada?.programada ? r.arribo.llegada : r.arribo?.salida || {};
       const li = document.createElement("li");
       const destino = document.createElement("span");
-      destino.textContent = "A " + (s.hasta?.estacion?.nombre || s.ramal?.nombre || "?");
+      destino.textContent = "A " + r.destino;
       const cuando = document.createElement("strong");
-      const t = l.estimada || l.programada;
-      cuando.textContent = s.cancelacion ? "Cancelado" : t ? hora(t) + (l.estimada ? "" : " (prog.)") : "s/d";
+      const t = r.estimada || r.programada;
+      cuando.textContent = r.cancelado ? "Cancelado" : t ? hora(t) + (r.estimada ? "" : " (prog.)") : "s/d";
       li.append(destino, cuando);
       return li;
     }));
