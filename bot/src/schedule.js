@@ -737,7 +737,7 @@ export function proximosTrenesEnEstacion({ estacionId, sentido = null, ahora = n
       for (const tr of TRENES[dia][dir]) {
         const min = tr.t[estacionId];
         if (min == null || !circulaEnFecha(tr, dir, fecha)) continue; // ese tren no pasa por esta estación
-        if (sinLocales(ahora) && tr.first !== (dir === "m" ? 0 : 15)) continue; // locales suspendidos
+        if (sinLocales(ahora) && (tr.first !== (dir === "m" ? 0 : 15) || SABADOS_SUSPENDIDOS.has(tr.n))) continue; // suspendidos
         if (min + shift - nowMins >= -1) encontrados.push(min + shift);
       }
     }
@@ -846,7 +846,9 @@ export const LOCALES = construirLocales();
 // Desde el lunes 28/12/2026 no corren más locales, sin fecha de finalización.
 // Para reponerlos: borrar la fecha (FIN_LOCALES_DESDE = null). La web y Lite tienen la misma fecha.
 export const FIN_LOCALES_DESDE = "2026-12-28";
-export const AVISO_SIN_LOCALES = "A partir del lunes 28/12 no hay trenes locales, sin fecha de finalización.";
+export const AVISO_SIN_LOCALES = "A partir del lunes 28/12 no hay trenes locales, sin fecha de finalización. Los sábados también se suspenden algunos servicios desde Once y Moreno.";
+// Boletín S4 259: además de los locales, estos servicios de sábado desde Once y Moreno.
+export const SABADOS_SUSPENDIDOS = new Set([3510,3519,3542,3551,3574,3583,3606,3615,3638,3647,3670,3679]);
 export function sinLocales(ahora = new Date()) {
   if (!FIN_LOCALES_DESDE) return false;
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(ahora) >= FIN_LOCALES_DESDE;

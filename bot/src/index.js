@@ -271,7 +271,7 @@ async function armarContexto(pregunta) {
     ? [`== CONSULTA DE ESTADO ACTUAL (hora en Buenos Aires: ${horaArgentinaTexto(new Date())}) ==\nLa pregunta es sobre cómo está el servicio AHORA. Respondé solo con las secciones de estado en vivo de abajo. No menciones horarios de operación, "desde la madrugada hasta pasada la medianoche", frecuencias ni cambios de fin de semana. Si no hay nada activo: "Anda normal, sin demoras reportadas."`]
     : [TREN_SARMIENTO_INFO];
 
-  if (sinLocales() && /\blocal(es)?\b/i.test(pregunta)) {
+  if (sinLocales() && /\b(local(es)?|s[aá]bados?)(?![a-z])/i.test(pregunta)) {
     partes.push(`\n== LOCALES ==\n${AVISO_SIN_LOCALES} No informes horarios de locales.`);
   }
 

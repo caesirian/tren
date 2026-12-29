@@ -197,8 +197,9 @@ const PLANTILLA_HTML = `<!doctype html>
   const STATIONS = __ESTACIONES__;
   const TRENES = __TRENES__;
   // Desde el 28/12/2026 no corren locales (misma fecha que schedule.js).
+  const SABADOS = new Set([3510,3519,3542,3551,3574,3583,3606,3615,3638,3647,3670,3679]); // Boletín S4 259
   const circulan = (trenes, dir) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()) >= "2026-12-28"
-    ? trenes.filter((tr) => tr.first === (dir === "m" ? 0 : 15)) : trenes;
+    ? trenes.filter((tr) => tr.first === (dir === "m" ? 0 : 15) && !SABADOS.has(tr.n)) : trenes;
   const params = new URLSearchParams(location.search);
   const key = params.get("key");
   const wrap = document.getElementById("wrap");

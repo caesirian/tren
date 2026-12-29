@@ -2889,7 +2889,7 @@ console.log('[Firebase] Listener de estado inicializado');
       <span class="section-label">🕐 Cronograma oficial</span>
       <h2 class="section-title" id="horarios-title">Horarios del tren</h2>
       <p class="section-sub">El tab activo corresponde al día de hoy. Los horarios en <strong style="color:var(--celeste);">celeste</strong> son los próximos a salir.</p>
-      <p role="note" style="margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:14px;">⚠️ A partir del lunes 28/12 no hay trenes locales, sin fecha de finalización.</p>
+      <p role="note" style="margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:14px;">⚠️ A partir del lunes 28/12 no hay trenes locales, sin fecha de finalización. Los sábados también se suspenden algunos servicios desde Once y Moreno.</p>
       <div class="horarios-card">
         <div class="horarios-header">
           <h3>📋 Once – Moreno · Línea Sarmiento 2026</h3>
@@ -4016,8 +4016,9 @@ const getPrevDayType = () => { const d=(new Date().getDay()+6)%7; return d===0?'
 function sinLocales() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date()) >= '2026-12-28';
 }
+const SABADOS = new Set([3510,3519,3542,3551,3574,3583,3606,3615,3638,3647,3670,3679]); // Boletín S4 259, misma lista que schedule.js
 function circulan(trains, dir) {
-  return sinLocales() ? trains.filter(tr => tr.first === (dir === 'm' ? 0 : 15)) : trains;
+  return sinLocales() ? trains.filter(tr => tr.first === (dir === 'm' ? 0 : 15) && !SABADOS.has(tr.n)) : trains;
 }
 
 function getNextTrains(oI, dI) {
@@ -4228,6 +4229,8 @@ function renderHorarios() {
         extra = `<span class="local-label">🚉 Local ${est}</span>`;
         if (sinLocales()) cls = 'hora-chip inactivo';
       }
+
+      if (sinLocales() && SABADOS.has(tr.n)) cls = 'hora-chip inactivo';
 
       return `<div class="${cls}" aria-label="${hora}">${hora}${extra}</div>`;
 

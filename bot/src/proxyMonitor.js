@@ -21,7 +21,7 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { detectarTramoProxy, diagnosticoTramoProxy, barridoEstructurado, datosServicio, textoCancelacion, trenesConOrigenInusual, hora, recorridoVivo, textoRecorrido } from "./appTrenes.js";
-import { sinLocales } from "./schedule.js";
+import { sinLocales, SABADOS_SUSPENDIDOS } from "./schedule.js";
 import { clasificarServicio, textoClasificacionPrivada, textoGrupoLocal } from "./locales.js";
 import { resumirDemoras } from "./resumenDemoras.js";
 import { getTramoLimitado, setTramoLimitado, limpiarTramoLimitado } from "./servicioLimitado.js";
@@ -193,7 +193,10 @@ export async function chequearOrigenesInusuales() {
 // más, sí conviene poder volver a avisar — no implementado todavía (queda
 // para pulir si hace falta).
 // Con los locales suspendidos, el proxy puede seguir listándolos (ej. como cancelados): no se informan.
-const informables = (items) => (sinLocales() ? items.filter((i) => !clasificarServicio(i).esLocal) : items);
+const informables = (items) => (sinLocales() ? items.filter((i) => {
+  const c = clasificarServicio(i);
+  return !c.esLocal && !SABADOS_SUSPENDIDOS.has(c.cronograma?.n ?? Number(c.numero));
+}) : items);
 
 export async function chequearDemorasProxy() {
   if (!monitorProxyActivo()) return { nuevas: [], texto: null, desactivado: true };
