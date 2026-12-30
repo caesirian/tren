@@ -50,7 +50,7 @@ async function cargar(){
       li.append(destino, cuando);
       return li;
     }));
-    estado.textContent = filas.length ? "Actualizado " + hora(Date.now()) : "No hay trenes informados.";
+    estado.textContent = filas.length ? (d.desactualizado ? "⚠️ La fuente no responde. Datos de las " : "Actualizado ") + hora(d.actualizado) : "No hay trenes informados.";
   }catch{
     if(mio !== turno) return;
     lista.replaceChildren();

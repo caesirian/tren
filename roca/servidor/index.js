@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const cfg = JSON.parse(readFileSync(new URL("../config.json", import.meta.url)));
 const BASE = (process.env.TRENES_PROXY_URL || cfg.proxy).replace(/\/$/, "");
 const ORIGENES = ["https://trensarmientoenlinea.com.ar", "https://www.trensarmientoenlinea.com.ar"];
-const norm = (t) => String(t || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const norm = (t) => String(t || "").toLowerCase();
 const cache = new Map();
 
 async function get(ruta) {
@@ -17,10 +17,15 @@ async function get(ruta) {
 async function arribos(est) {
   const hit = cache.get(est.nombre);
   if (hit && Date.now() - hit.momento < 45000) return hit.datos;
-  const d = await get(`/infraestructura/estaciones?nombre=${encodeURIComponent(est.buscar)}`);
-  const e = (Array.isArray(d) ? d : d.results || d.estaciones || []).find((x) => norm(x.nombre) === norm(est.nombre));
-  if (!e) throw new Error("Estación no encontrada en la fuente");
-  const a = await get(`/arribos/estacion/${e.id_estacion ?? e.id}?cantidad=8`);
+  const ruta = `/arribos/estacion/${est.id}?cantidad=8`;
+  let a;
+  try {
+    a = await get(ruta).catch(() => get(ruta)); // un reintento
+  } catch (err) {
+    // Si la fuente falla, se muestra lo último bueno (hasta 15 minutos).
+    if (hit && Date.now() - hit.momento < 900000) return { ...hit.datos, desactualizado: true };
+    throw err;
+  }
   // Solo campos públicos: "cancelacion" puede traer datos personales.
   const datos = {
     actualizado: new Date().toISOString(),

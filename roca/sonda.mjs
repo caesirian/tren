@@ -16,7 +16,8 @@ async function get(ruta) {
   return res.json();
 }
 
-async function buscarId({ nombre, buscar }) {
+async function buscarId({ nombre, buscar, id }) {
+  if (id) return { nombre, id };
   const data = await get(`/infraestructura/estaciones?nombre=${encodeURIComponent(buscar)}`);
   const lista = Array.isArray(data) ? data : data.results || data.estaciones || [];
   const e = lista.find((x) => norm(x.nombre) === norm(nombre));

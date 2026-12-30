@@ -3,12 +3,12 @@
   "proxy": "https://ariedro.dev/api-trenes",
   "intervaloSegundos": 60,
   "sondear": [
-    { "nombre": "Plaza Constitucion", "buscar": "Constitu" },
-    { "nombre": "Lanus", "buscar": "Lan" },
-    { "nombre": "Temperley", "buscar": "Temperley" },
-    { "nombre": "Ezeiza", "buscar": "Ezeiza" },
-    { "nombre": "Glew", "buscar": "Glew" },
-    { "nombre": "Alejandro Korn", "buscar": "Korn" }
+    { "nombre": "Plaza Constitución", "id": 93 },
+    { "nombre": "Lanús", "id": 215 },
+    { "nombre": "Temperley", "id": 386 },
+    { "nombre": "Ezeiza", "id": 132 },
+    { "nombre": "Glew", "id": 152 },
+    { "nombre": "Alejandro Korn", "id": 13 }
   ],
   "ramales": {
     "ezeiza": ["Plaza Constitución","Hipólito Yrigoyen","Darío Santillán y Maximiliano Kosteki","Gerli","Lanús","Remedios de Escalada","Banfield","Lomas de Zamora","Temperley","Turdera","Llavallol","Luis Guillón","Monte Grande","El Jagüel","Ezeiza"],
