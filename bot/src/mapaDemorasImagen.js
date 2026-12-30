@@ -526,8 +526,10 @@ export function generarImagenMapaDemoras(trenes, horaTexto = "") {
 }
 
 // Atajo para el bot: barrido + dibujo. Devuelve { png, trenes, demorados, porGps, estimadas, ubicaciones }.
-export async function imagenMapaDemoras() {
+export async function imagenMapaDemoras({ soloSiGrave = false } = {}) {
   const trenes = await trenesParaMapa();
+  // Sin demoras graves no se dibuja nada: la imagen no se va a compartir.
+  if (soloSiGrave && !demoraGrave(trenes)) return null;
   const png = generarImagenMapaDemoras(trenes, hora(new Date().toISOString()));
   const porGps = trenes.filter(esGps).length;
   return { png, trenes, grave: demoraGrave(trenes), demorados: trenes.filter(esDemorado).length, porGps, estimadas: trenes.length - porGps, ubicaciones: lineasUbicacionDemoradas(trenes) };
