@@ -13,7 +13,7 @@
   "2026-12-31": {
     "titulo": "Fin de año (31/12)",
     "ultimoTren": { "desdeOnce": "21:36", "desdeMoreno": "21:00" },
-    "nota": "Servicio con horario de sábado y cierre anticipado nocturno. Último tren Once-Moreno: sale de Once 21:36 y llega a Moreno 22:54; último tren Moreno-Once: sale de Moreno 21:00 y llega a Once 22:20. Merlo-Las Heras: último a Las Heras sale de Merlo 18:49 (llega 19:42) y último a Marcos Paz sale de Merlo 20:17 (llega 20:51); último de Las Heras a Merlo sale 20:02 (llega 20:55) y último de Marcos Paz a Merlo sale 21:19 (llega 21:53). Moreno-Luján-Mercedes: último a Mercedes sale de Moreno 18:52 (llega 20:41) y último a Luján sale de Moreno 19:20 (llega 20:14); último de Luján a Moreno sale 20:46 (llega 21:37) y último de Mercedes a Moreno sale 21:01 (llega 22:34). Larga distancia/Diferencial: sin circulación."
+    "nota": "Desde Castelar: último tren a Moreno 22:29 y último tren a Once 21:26. Servicio con horario de sábado y cierre anticipado nocturno. Último tren Once-Moreno: sale de Once 21:36 y llega a Moreno 22:54; último tren Moreno-Once: sale de Moreno 21:00 y llega a Once 22:20. Merlo-Las Heras: último a Las Heras sale de Merlo 18:49 (llega 19:42) y último a Marcos Paz sale de Merlo 20:17 (llega 20:51); último de Las Heras a Merlo sale 20:02 (llega 20:55) y último de Marcos Paz a Merlo sale 21:19 (llega 21:53). Moreno-Luján-Mercedes: último a Mercedes sale de Moreno 18:52 (llega 20:41) y último a Luján sale de Moreno 19:20 (llega 20:14); último de Luján a Moreno sale 20:46 (llega 21:37) y último de Mercedes a Moreno sale 21:01 (llega 22:34). Larga distancia/Diferencial: sin circulación."
   },
   "2027-01-01": {
     "titulo": "Año Nuevo",
