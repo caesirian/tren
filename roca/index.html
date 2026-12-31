@@ -1312,17 +1312,18 @@ footer { Buenas: #001533; color: rgb(18 17 17 / 55%); padding: 32px 20px 20px; f
 
 
   
-.roca-sel{width:100%;padding:.7rem;font-size:1rem;margin-bottom:.6rem}.roca-lista{list-style:none;padding:0}.roca-lista li{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-bottom:1px solid #8884}.roca-lista small,.roca-lista a{display:block}.roca-lista button{background:none;border:0;color:inherit;font:inherit;padding:.2rem 0;cursor:pointer}</style></head><body>
+.roca-sel{width:100%;padding:.7rem;font-size:1rem;margin-bottom:.6rem}.roca-lista{list-style:none;padding:0}.roca-lista li{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-bottom:1px solid #8884}.roca-lista small,.roca-lista a{display:block}.roca-lista button{background:none;border:0;color:inherit;font:inherit;padding:.2rem 0;cursor:pointer}#mapa{height:420px;border-radius:12px;z-index:0}</style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"></head><body>
 <nav class="navbar" id="navbar" aria-label="Navegación principal"><div class="nav-inner">
 <a href="#inicio" class="nav-brand"><div><span class="nav-brand-name">Tren Roca En Línea</span><span class="nav-brand-sub">Línea Roca · AMBA · versión de prueba</span></div></a>
 <button type="button" class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
-<ul class="nav-links" id="navLinks"><li><a href="#proximo">🔍 Próximo tren</a></li><li><a href="#estaciones">🚉 Ramales</a></li><li><a href="#faq">❓ FAQ</a></li></ul></div></nav>
+<ul class="nav-links" id="navLinks"><li><a href="#proximo">🔍 Próximo tren</a></li><li><a href="#formaciones">🚆 Mapa en vivo</a></li><li><a href="#estaciones">🚉 Ramales</a></li><li><a href="#faq">❓ FAQ</a></li></ul></div></nav>
 <main id="main-content">
 <section class="hero" id="inicio"><div class="hero-inner"><h1>Tren <span>Roca</span></h1><p class="hero-sub">Arribos en vivo. Ramales Ezeiza, Alejandro Korn y Bosques vía Temperley.</p></div></section>
 <section class="section section-cel" id="proximo"><div class="container"><span class="section-label">🔍 En vivo</span><h2 class="section-title">Próximos trenes</h2>
 <div class="today-card"><div class="today-header">Elegí tu estación</div><div class="today-body">
 <select id="estacion" aria-label="Estación" class="roca-sel"></select><select id="destino" aria-label="Destino" class="roca-sel"></select>
 <p id="estado" role="status"></p><ul id="lista" class="roca-lista"></ul></div></div></div></section>
+<section class="section section-white" id="formaciones"><div class="container"><span class="section-label">🚆 En vivo</span><h2 class="section-title">Mapa de formaciones</h2><p id="mapaEstado" role="status">Cargando…</p><div id="mapa"></div></div></section>
 <section class="section section-white" id="estaciones"><div class="container"><span class="section-label">🚉 Recorrido</span><h2 class="section-title">Ramales y estaciones</h2>
 <div class="tab-row"><button type="button" class="tab-btn" data-r="Ezeiza">Ezeiza</button><button type="button" class="tab-btn" data-r="Alejandro Korn">Alejandro Korn</button><button type="button" class="tab-btn" data-r="Bosques (vía Temperley)">Bosques (vía Temperley)</button></div><ol id="recorrido" class="roca-lista"></ol></div></section>
 <section class="section section-cel" id="faq"><div class="container"><span class="section-label">❓ Preguntas frecuentes</span><h2 class="section-title">Lo que necesitás saber</h2><div class="faq-list">
@@ -1348,4 +1349,18 @@ function ramal(n){$("recorrido").replaceChildren(...RAMALES[n].map(([i,x])=>{con
 document.querySelectorAll("[data-r]").forEach(b=>{b.classList.toggle("active",b.dataset.r===n);b.setAttribute("aria-selected",b.dataset.r===n)})}
 document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>ramal(b.dataset.r));ramal("Ezeiza");
 document.querySelectorAll(".faq-q").forEach(b=>b.onclick=()=>{const a=b.nextElementSibling;a.hidden=!a.hidden;b.setAttribute("aria-expanded",!a.hidden);b.parentElement.classList.toggle("open",!a.hidden)});
-$("navToggle").onclick=()=>$("navLinks").classList.toggle("open");</script></body></html>
+$("navToggle").onclick=()=>$("navLinks").classList.toggle("open");</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+(()=>{const info=document.getElementById("mapaEstado");if(!window.L){info.textContent="No se pudo cargar el mapa.";return}
+const mapa=L.map("mapa",{scrollWheelZoom:false}).setView([-34.78,-58.38],11);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(mapa);
+const capa=L.layerGroup().addTo(mapa),color={"Constitución-Ezeiza":"#0095D4","Constitución-Alejandro Korn":"#16a34a"};
+async function cargar(){try{const x=await fetch("https://tren-roca.onrender.com/api/formaciones",{signal:AbortSignal.timeout(90000)});const d=await x.json();if(!x.ok)throw 0;
+capa.clearLayers();for(const t of d.trenes){const tx=document.createElement("div");tx.textContent=`Tren ${t.numero} a ${t.destino} · ${t.ramal||""}`;
+L.circleMarker(t.gps,{radius:8,color:"#fff",weight:2,fillOpacity:1,fillColor:color[t.ramal]||"#7c3aed"}).bindPopup(tx).addTo(capa)}
+const h=new Date(d.actualizado).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
+info.textContent=(d.desactualizado?"⚠️ Sin respuesta de la fuente. Posiciones de las ":d.parcial?"Datos incompletos · ":"Actualizado ")+h+" · "+d.trenes.length+" trenes"}
+catch{capa.clearLayers();info.textContent="No se pudo consultar la fuente."}}
+cargar();setInterval(cargar,60000)})();
+</script></body></html>

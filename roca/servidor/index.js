@@ -50,6 +50,38 @@ async function arribos(est) {
   return datos;
 }
 
+// Une los arribos de cabeceras y Temperley, sin repetir trenes.
+let formas;
+async function formaciones() {
+  if (formas && Date.now() - formas.momento < 45000) return formas.datos;
+  const trenes = new Map();
+  let fallas = 0;
+  for (const id of [93, 386, 132, 13, 43]) {
+    try {
+      const a = await get(`/arribos/estacion/${id}?cantidad=8`);
+      for (const { servicio: s } of a.results || []) {
+        if (s?.gerencia?.nombre !== "Roca" || !s.location?.lat || !s.location?.long) continue;
+        trenes.set(s.numero, {
+          numero: s.numero,
+          ramal: s.ramal?.nombre ?? null,
+          destino: s.hasta?.estacion?.nombre ?? "?",
+          gps: [s.location.lat, s.location.long],
+        });
+      }
+    } catch (err) {
+      fallas++;
+      console.warn("formaciones", id, err.message);
+    }
+  }
+  if (fallas === 5) {
+    if (formas && Date.now() - formas.momento < 300000) return { ...formas.datos, desactualizado: true };
+    throw new Error("La fuente no responde");
+  }
+  const datos = { actualizado: new Date().toISOString(), parcial: fallas > 0, trenes: [...trenes.values()] };
+  formas = { momento: Date.now(), datos };
+  return datos;
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   if (ORIGENES.includes(req.headers.origin)) res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
@@ -59,6 +91,9 @@ http.createServer(async (req, res) => {
     res.end(JSON.stringify(cuerpo));
   };
   if (url.pathname === "/") return responder(200, { ok: true, servicio: "tren-roca" });
+  if (url.pathname === "/api/formaciones") {
+    return formaciones().then((d) => responder(200, d), (e) => responder(502, { error: e.message }));
+  }
   const est = cfg.estaciones.find((e) => String(e.id) === url.searchParams.get("id") || e.nombre === url.searchParams.get("estacion"));
   if (url.pathname !== "/api/arribos" || !est) return responder(404, { error: "No encontrado" });
   try {
