@@ -15,7 +15,10 @@ const hoyAR = (ahora) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/A
 
 // Fechas (YYYY-MM-DD) mencionadas en la pregunta: "25 de diciembre", "25/12", "1 de enero", "1/1", "navidad", "año nuevo".
 export function fechasEnPregunta(pregunta, ahora = new Date()) {
-  const t = String(pregunta || "").toLowerCase();
+  const t = String(pregunta || "").toLowerCase()
+    // "1ro", "1°", "primero" y "uno de enero" son el día 1.
+    .replace(/(^|[^\d])1\s?(ro|ero|°|º)(?![a-z])/g, "$11")
+    .replace(/\b(primero|uno)\s+de\s+(?=enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)/g, "1 de ");
   const [anioHoy] = hoyAR(ahora).split("-").map(Number);
   const out = new Set();
   const agregar = (d, m) => {
@@ -35,6 +38,15 @@ export function fechasEnPregunta(pregunta, ahora = new Date()) {
   const s = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\b(a|por|de|en|esta) la manana\b|\besta manana\b/g, "");
   if (/\bhoy\b|\besta (noche|tarde)\b/.test(s)) out.add(hoyAR(ahora));
   if (/\bmanana\b/.test(s)) out.add(hoyAR(new Date(ahora.getTime() + 86400000)));
+  // "el viernes", "este sábado": la próxima fecha con ese nombre (solo si no dieron otra).
+  if (!out.size) {
+    const DIAS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+    const hoyUTC = new Date(`${hoyAR(ahora)}T12:00:00Z`).getUTCDay();
+    for (const m of s.matchAll(/\b(?:el|este)\s+(domingo|lunes|martes|miercoles|jueves|viernes|sabado)\b/g)) {
+      const faltan = (DIAS.indexOf(m[1]) - hoyUTC + 7) % 7;
+      out.add(hoyAR(new Date(ahora.getTime() + faltan * 86400000)));
+    }
+  }
   for (const m of t.matchAll(/\bel (24|25|31)\b/g)) agregar(Number(m[1]), 12);
   return [...out].sort();
 }
