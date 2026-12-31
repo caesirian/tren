@@ -39,6 +39,10 @@ async function arribos(est) {
           programada: t.programada ?? null,
           estimada: t.estimada ?? null,
           cancelado: !!s.cancelacion,
+          ramal: s.ramal?.nombre ?? null,
+          numero: s.numero ?? null,
+          anden: r.arribo?.anden?.nombre ?? null,
+          gps: s.location?.lat && s.location?.long ? [s.location.lat, s.location.long] : null,
         };
       }),
   };
@@ -55,7 +59,7 @@ http.createServer(async (req, res) => {
     res.end(JSON.stringify(cuerpo));
   };
   if (url.pathname === "/") return responder(200, { ok: true, servicio: "tren-roca" });
-  const est = cfg.sondear.find((e) => e.nombre === url.searchParams.get("estacion"));
+  const est = cfg.estaciones.find((e) => String(e.id) === url.searchParams.get("id") || e.nombre === url.searchParams.get("estacion"));
   if (url.pathname !== "/api/arribos" || !est) return responder(404, { error: "No encontrado" });
   try {
     responder(200, await arribos(est));

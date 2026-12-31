@@ -1,17 +1,181 @@
 {
-  "linea": "Roca",
-  "proxy": "https://ariedro.dev/api-trenes",
-  "intervaloSegundos": 60,
-  "sondear": [
-    { "nombre": "Plaza Constitución", "id": 93 },
-    { "nombre": "Lanús", "id": 215 },
-    { "nombre": "Temperley", "id": 386 },
-    { "nombre": "Ezeiza", "id": 132 },
-    { "nombre": "Glew", "id": 152 },
-    { "nombre": "Alejandro Korn", "id": 13 }
-  ],
-  "ramales": {
-    "ezeiza": ["Plaza Constitución","Hipólito Yrigoyen","Darío Santillán y Maximiliano Kosteki","Gerli","Lanús","Remedios de Escalada","Banfield","Lomas de Zamora","Temperley","Turdera","Llavallol","Luis Guillón","Monte Grande","El Jagüel","Ezeiza"],
-    "korn": ["Plaza Constitución","Hipólito Yrigoyen","Darío Santillán y Maximiliano Kosteki","Gerli","Lanús","Remedios de Escalada","Banfield","Lomas de Zamora","Temperley","Adrogué","Burzaco","Longchamps","Glew","Guernica","Alejandro Korn"]
+ "linea": "Roca",
+ "proxy": "https://ariedro.dev/api-trenes",
+ "intervaloSegundos": 60,
+ "sondear": [
+  {
+   "nombre": "Plaza Constitución",
+   "id": 93
+  },
+  {
+   "nombre": "Lanús",
+   "id": 215
+  },
+  {
+   "nombre": "Temperley",
+   "id": 386
+  },
+  {
+   "nombre": "Ezeiza",
+   "id": 132
+  },
+  {
+   "nombre": "Glew",
+   "id": 152
+  },
+  {
+   "nombre": "Alejandro Korn",
+   "id": 13
   }
+ ],
+ "ramales": {
+  "ezeiza": [
+   "Plaza Constitución",
+   "Hipólito Yrigoyen",
+   "Darío Santillán y Maximiliano Kosteki",
+   "Gerli",
+   "Lanús",
+   "Remedios de Escalada",
+   "Banfield",
+   "Lomas de Zamora",
+   "Temperley",
+   "Turdera",
+   "Llavallol",
+   "Luis Guillón",
+   "Monte Grande",
+   "El Jagüel",
+   "Ezeiza"
+  ],
+  "korn": [
+   "Plaza Constitución",
+   "Hipólito Yrigoyen",
+   "Darío Santillán y Maximiliano Kosteki",
+   "Gerli",
+   "Lanús",
+   "Remedios de Escalada",
+   "Banfield",
+   "Lomas de Zamora",
+   "Temperley",
+   "Adrogué",
+   "Burzaco",
+   "Longchamps",
+   "Glew",
+   "Guernica",
+   "Alejandro Korn"
+  ]
+ },
+ "estaciones": [
+  {
+   "id": 93,
+   "nombre": "Plaza Constitución"
+  },
+  {
+   "id": 172,
+   "nombre": "Hipólito Yrigoyen"
+  },
+  {
+   "id": 368,
+   "nombre": "Darío Santillán y Maximiliano Kosteki"
+  },
+  {
+   "id": 151,
+   "nombre": "Gerli"
+  },
+  {
+   "id": 215,
+   "nombre": "Lanús"
+  },
+  {
+   "id": 329,
+   "nombre": "Remedios de Escalada"
+  },
+  {
+   "id": 30,
+   "nombre": "Banfield"
+  },
+  {
+   "id": 238,
+   "nombre": "Lomas de Zamora"
+  },
+  {
+   "id": 386,
+   "nombre": "Temperley"
+  },
+  {
+   "id": 399,
+   "nombre": "Turdera"
+  },
+  {
+   "id": 235,
+   "nombre": "Llavallol"
+  },
+  {
+   "id": 246,
+   "nombre": "Luis Guillón"
+  },
+  {
+   "id": 277,
+   "nombre": "Monte Grande"
+  },
+  {
+   "id": 125,
+   "nombre": "El Jagüel"
+  },
+  {
+   "id": 132,
+   "nombre": "Ezeiza"
+  },
+  {
+   "id": 8,
+   "nombre": "Adrogué"
+  },
+  {
+   "id": 49,
+   "nombre": "Burzaco"
+  },
+  {
+   "id": 239,
+   "nombre": "Longchamps"
+  },
+  {
+   "id": 152,
+   "nombre": "Glew"
+  },
+  {
+   "id": 165,
+   "nombre": "Guernica"
+  },
+  {
+   "id": 13,
+   "nombre": "Alejandro Korn"
+  },
+  {
+   "id": 197,
+   "nombre": "José Mármol"
+  },
+  {
+   "id": 324,
+   "nombre": "Rafael Calzada"
+  },
+  {
+   "id": 85,
+   "nombre": "Claypole"
+  },
+  {
+   "id": 102,
+   "nombre": "Dante Ardigó"
+  },
+  {
+   "id": 138,
+   "nombre": "Florencio Varela"
+  },
+  {
+   "id": 435,
+   "nombre": "Zeballos"
+  },
+  {
+   "id": 43,
+   "nombre": "Bosques"
+  }
+ ]
 }
